@@ -47,9 +47,10 @@ local function act(kind)
     R.tag(a,kind,42,kind..':42');return a
 end
 local c=act('combat')
-assert(c.recovery_timeout and math.abs(c.recovery_timeout-21.75)<.01,'queue budget covers 3 detours up to 9 yalms: '..tostring(c.recovery_timeout))
+-- Arc1 (2026-11-30): detours 3, 4, 5 yalms (step 1, A's request), was 3, 6, 9.
+assert(c.recovery_timeout and math.abs(c.recovery_timeout-20.25)<.01,'queue budget covers 3 detours up to 5 yalms: '..tostring(c.recovery_timeout))
 config.attempts=nil;local c6=act('combat');config.attempts=2
-assert(c6.recovery_timeout>=50,'default 6 attempts get a longer budget: '..tostring(c6.recovery_timeout))
+assert(c6.recovery_timeout>=40,'default 6 attempts (arcs 3..8 yalms) get a longer budget: '..tostring(c6.recovery_timeout))
 local starts={}
 local old_sample=nil
 for i=1,600 do

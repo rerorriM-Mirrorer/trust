@@ -32,7 +32,8 @@ default.character_modes = {}
 -- (Request feedback, off by default) replaces the inverted `quiet`.
 default.movement = {policy='Send',quiet=true,feedback=false,enabled=true,assist_others=false,stop_on_movement=true,start_others=false,auto_lockon=false,keep_autorun=false,autorun_messages=false,defaults_version=0,
     recovery={pulling=true,following=true,paths=true,combat=true,min_movement=.5,
-        attempts=6,pull_cooldown=30,settle_time=1,diagnostics=true,verbose=true}}
+        attempts=6,pull_cooldown=30,settle_time=1,diagnostics=true,verbose=true,
+        arc=true,arc_angle=110,detour_first=3,detour_step=1}}
 -- autohide: hide every Trust widget after `autohide_seconds` without player input.
 -- autohide_mode (Off/On/Show When Engaged) is written by the Layout menu and the
 -- command; when it's missing, `autohide` decides (On/Off).
@@ -179,6 +180,13 @@ function TrustAddonSettings:loadSettings()
     settings.widgets = settings.widgets or {}
     for _, key in ipairs({'autohide','autohide_seconds'}) do
         if settings.widgets[key] == nil then settings.widgets[key] = default.widgets[key] end
+    end
+    -- A: Arc1 (2026-11-30): older files gain the smooth-arc recovery keys.
+    if settings.movement then
+        settings.movement.recovery = settings.movement.recovery or {}
+        for _, key in ipairs({'arc','arc_angle','detour_first','detour_step'}) do
+            if settings.movement.recovery[key] == nil then settings.movement.recovery[key] = default.movement.recovery[key] end
+        end
     end
     settings.menu = settings.menu or {}
     for key, value in pairs(default.menu) do

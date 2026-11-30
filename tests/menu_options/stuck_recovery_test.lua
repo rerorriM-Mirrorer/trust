@@ -109,6 +109,8 @@ R.bind(actor);assert(disposed==1);R.close();assert(disposed==2 and not R.is_skip
 print('PASS engaged failure ordering, actual pull/engage/gambit exclusion gates, action timeout budget and spell-event lifecycle')
 
 -- Verbose messages show detour/retry transitions; Off keeps them quiet.
+-- Arc1: this block checks the older straight detours (arc off); arcs: arc_recovery_test.lua.
+config.arc=false
 config.attempts=2;config.verbose=true;config.diagnostics=false;character.status=0;R.reset(true)
 local startMessages=#messages;local trial=action();R.tag(trial,'pulling',43)
 for i=1,40 do now=now+.1;R.step(trial,{0,0,0},{10,0,0},1)end
@@ -118,6 +120,7 @@ config.verbose=false;R.reset(true);trial=action();R.tag(trial,'pulling',44)
 startMessages=#messages
 for i=1,12 do now=now+.1;R.step(trial,{0,0,0},{10,0,0},1)end
 assert(#messages==startMessages)
+config.arc=nil
 local originalColor=string.color;local colored
 string.color=function(s,n)return '<'..n..'>'..s end
 windower.add_to_chat=function(mode,text)assert(mode==0);colored=text end

@@ -5,12 +5,17 @@ local Detector=require('cylibs/movement/stuck_detector')
 local clock=require('socket').gettime
 local M={skips={},last='idle'}
 local detector=Detector.new(clock)
+-- A: Arc1 (2026-11-30): `arc` = smooth arc detours (off = the older straight out-and-back
+-- detours); `arc_angle` = degrees off the goal direction an arc starts at (90 = straight
+-- sideways, above 90 = slightly back), sweeping to 0 by the arc's end; `detour_first` =
+-- first detour length (yalms); `detour_step` = how much longer each further one is.
 local defaults={mode='Detour',pulling=true,following=true,paths=true,combat=true,
-    min_movement=.5,attempts=6,pull_cooldown=30,settle_time=1,diagnostics=true,verbose=true}
--- A: hardcoded by user request (2026-11-19): check for "stuck" every second; the
--- first detour is 3 yalms and each further one 3 yalms longer. Saved interval and
--- detour_distance values from older settings files are ignored.
-local INTERVAL,DETOUR_FIRST,DETOUR_STEP=1,3,3
+    min_movement=.5,attempts=6,pull_cooldown=30,settle_time=1,diagnostics=true,verbose=true,
+    arc=true,arc_angle=110,detour_first=3,detour_step=1}
+-- A: check for "stuck" every second (user request, 2026-11-19). Saved interval and
+-- detour_distance values from older settings files are ignored; detour lengths now
+-- come from detour_first / detour_step (A, 2026-11-30: 1 yalm longer each time, not 3).
+local INTERVAL=1
 -- Within this distance of a following goal, steer directly (no detours). This was
 -- max(radius, detour_distance=2) before detours were hardcoded; kept at 2 so Fan Out
 -- settling behaves as live-tested.
@@ -24,12 +29,14 @@ local function settings()
     -- the per-situation switches (pulling, following, paths, combat) decide instead.
     -- A saved mode from older settings files is ignored.
     result.mode='Detour'
-    local limits={min_movement={.1,3},attempts={1,8},pull_cooldown={5,180},settle_time={.3,5}}
+    local limits={min_movement={.1,3},attempts={1,8},pull_cooldown={5,180},settle_time={.3,5},
+        arc_angle={45,150},detour_first={1,6},detour_step={0,3}}
     for k,range in pairs(limits) do
         local n=tonumber(result[k]);if not n or n~=n then n=defaults[k] end
         result[k]=math.max(range[1],math.min(range[2],n))
     end
-    result.interval=INTERVAL;result.detour_distance=DETOUR_FIRST;result.detour_step=DETOUR_STEP
+    result.arc=result.arc~=false
+    result.interval=INTERVAL;result.detour_distance=result.detour_first
     return result
 end
 M.settings=settings
@@ -252,9 +259,9 @@ function M.step(action,pos,goal,radius)
     if decision=='detour' then
         if started then
             if windower.ffxi.get_player().target_locked then windower.send_command('input /lockon') end
-            report(string.format('%s %s: detour %d from %.2f,%.2f toward %.2f,%.2f; goal %.2f,%.2f',
+            report(string.format('%s %s: '..(config.arc and 'arc' or 'detour')..' %d from %.2f,%.2f toward %.2f,%.2f; goal %.2f,%.2f',
                 meta.kind,tostring(meta.id or meta.key),detector.context.attempts,pos[1],pos[2],offset[1],offset[2],goal[1],goal[2]),config,false,
-                meta.kind..': detour '..detector.context.attempts..' '..(detector.context.attempts%2==1 and 'left' or 'right')..' ('..tostring(detector.context.reach)..' yalms)')
+                meta.kind..': '..(config.arc and 'arc ' or 'detour ')..detector.context.attempts..' '..((detector.context.side or 1)>0 and 'left' or 'right')..' ('..tostring(detector.context.reach)..' yalms)')
         end
         windower.ffxi.run(offset[1]-pos[1],offset[2]-pos[2],pos[3])
     elseif decision=='failed' and following then
