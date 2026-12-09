@@ -755,3 +755,7 @@ Trust can now plan skillchains for the whole party, using the planner from A's B
 It is off until `//trust chain on` (one client turns it on for all). Keep Trust's own Skillchains (`//trust sc`) off and Boom's skillchain coordinator off (`//boom sc off`); Boom keeps magic bursting. `//trust chain` shows the settings, your closers (ready, available or not seen) and the last plan.
 
 Also: Summoner's Auto Avatar Mode summons between fights in Act now (before, it waited for the next fight).
+
+### December 9, 2026 - Skillchains menu (Chain2)
+
+The main menu has **Skillchains** (above Pulling; in the Full layout right after the job buttons). It shows your closer list, best first, each marked ready, available (someone has it right now) or unavailable. **Add** lists what the party can use right now (everyone's weapon skills and their current avatar's pacts; each Trust shares its list every few seconds); new closers go to the bottom. **Toggle** turns one off without removing it, **Remove**, **Move Up** and **Move Down** edit the order, and **Settings** has Party Skillchains on/off, When no closer is ready (Hold for closers / Any chain), Hold TP for 3-step chains, Allow AoE weapon skills and Pause other actions before my step. Every change reaches all your clients.

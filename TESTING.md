@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-09 (America/Chicago), Skillchains menu
+
+### Chain2
+
+Branch `test/party-chain` (Chain1 fbdfb2b + Chain2). STACK: ... -> test/smn-summoning@6411b19 -> test/party-chain (this). installed_base: d4a0ebf (Siphon1, A's word); Test16 (Chain1) delivered, install not confirmed, so the package stays cumulative since d4a0ebf.
+
+**What changed (Verified).** Coordinator party catalog: each client sends `cat|<name>|<abilities>` (chain-capable weapon skills not filtered as AoE + current pet's pacts) when it changes (checked every `CATALOG_CHECK` 2 s) and every `CATALOG_RESEND` 20 s; lists older than `CATALOG_MAX_AGE` 60 s are dropped; `party_catalog()` and `closer_state(closer)` = ready (ready in the last poll's offers) / available (in a catalog) / unavailable. New `ui/settings/menus/skillchains/PartyChainMenuItem.lua`: main menu Skillchains (Condensed: between the job buttons and Pulling; Full: after the job buttons) with the closer rows "[On] Cioara: Predator Claws (ready)", Add (multi-pick from the catalog minus listed entries, appended), Toggle, Remove, Move Up, Move Down (redraw keeps the cursor row), Settings (ConfigEditor over enabled, fallback Hold for closers/Any chain, hold3, allow_aoe, hold_queue; save sends changed keys with set_everywhere). `//trust chain` status uses closer_state. `tests/menu_options/menu_simplify_test.lua` expects the new main menu orders.
+
+**Checks.** luac5.1 -p and check_syntax (lupa lua51) PASS on changed files. `lua5.1 tests/chain/coordinator_test.lua` 31 pass (+ catalog/closer states); planner 32 pass. Full host suite 69 pass / 11 fail, same 11 files.
+
+**Live.** None (Chain1 also Pending). **Pending.** Chain1 + Chain2 checklist. **Inferred:** picker rows render the row text; ConfigEditor with a plain owner table saves via its Save button and save-on-exit.
+
 ## Current Development Status — 2026-12-09 (America/Chicago), Party skillchains with closers
 
 ### Chain1
