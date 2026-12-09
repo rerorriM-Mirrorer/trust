@@ -101,7 +101,7 @@ function SummonerTrust:check_avatar()
 				JobAbilityAction.new(0, 0, 0, 'Release'),
 				WaitAction.new(0, 0, 0, 2)
 			}
-			self.action_queue:push_action(SequenceAction.new(actions, 'release_avatar'), true)
+			self:push_avatar_action(SequenceAction.new(actions, 'release_avatar'))
 		end
 		return
 	end
@@ -125,14 +125,23 @@ function SummonerTrust:check_avatar()
 			SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
 			WaitAction.new(0, 0, 0, 2)
 		}
-		self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
+		self:push_avatar_action(SequenceAction.new(actions, 'summon_avatar'))
 	elseif decision == 'summon' then
 		local actions = L{
 			SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
 			WaitAction.new(0, 0, 0, 2)
 		}
-		self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
+		self:push_avatar_action(SequenceAction.new(actions, 'summon_avatar'))
 	end
+end
+
+-------
+-- Fork (Chain1): keeping the avatar out is upkeep, not fighting, so it passes Act's
+-- fight gate (before, in Act a summon between fights was refused until the next pull;
+-- A 2026-12-09 saw late avatars, especially right after a siphon).
+function SummonerTrust:push_avatar_action(action)
+	action.act_exempt = true
+	self.action_queue:push_action(action, true)
 end
 
 function SummonerTrust:get_inactive_buffs()
