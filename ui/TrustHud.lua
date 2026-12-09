@@ -259,6 +259,7 @@ function TrustHud:getMainMenuItem()
     local mainMenuItem = MenuItem.new(L{
         ButtonItem.localized(player.main_job_name, i18n.resource('jobs', 'en', player.main_job_name)),
         ButtonItem.localized(player.sub_job_name, i18n.resource('jobs', 'en', player.sub_job_name)),
+        ButtonItem.default('Skillchains',18), -- Fork (Chain2): party skillchains, above Pulling (A 2026-12-09)
         ButtonItem.default('Pulling',18),
         ButtonItem.localized('Following', i18n.translate('Button_Following')),
         ButtonItem.localized('Alter Egos', i18n.translate('Button_Alter_Egos')),
@@ -278,6 +279,7 @@ function TrustHud:getMainMenuItem()
         mainMenuItem.buttonItems=L{
             ButtonItem.localized(player.main_job_name,i18n.resource('jobs','en',player.main_job_name)),
             ButtonItem.localized(player.sub_job_name,i18n.resource('jobs','en',player.sub_job_name)),
+            ButtonItem.default('Skillchains',18),
             ButtonItem.localized('Profiles',i18n.translate('Button_Profiles')),
             ButtonItem.default('Commands',18),
             ButtonItem.default('Movement',18),ButtonItem.default('Recovery',18),
@@ -291,6 +293,7 @@ function TrustHud:getMainMenuItem()
     -- Expose movement experiments at the bottom in both menu layouts.
     mainMenuItem:setChildMenuItem('Movement',require('ui/settings/menus/MovementSettingsMenuItem').new(self.addon_settings))
     mainMenuItem:setChildMenuItem('Recovery',require('ui/settings/menus/RecoverySettingsMenuItem').new(self.addon_settings))
+    mainMenuItem:setChildMenuItem('Skillchains',require('ui/settings/menus/skillchains/PartyChainMenuItem').new())
 
     return self.mainMenuItem
 end
