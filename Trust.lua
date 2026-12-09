@@ -300,8 +300,11 @@ end
 
 function load_trust_commands(job_name_short, main_job_trust, sub_job_name_short, sub_job_trust, action_queue, party, main_trust_settings, sub_trust_settings)
     require('cylibs/trust/stealth/party_stealth').attach(main_job_trust, action_queue, addon_enabled)
+    -- Fork (Chain1): party skillchains (ported from Boom); //trust chain
+    require('cylibs/trust/chain/party_chain').attach(main_job_trust, action_queue, addon_enabled)
 	local common_commands = L{
 		AssistCommands.new(main_job_trust, action_queue),
+		require('cylibs/trust/commands/chain_commands').new(),
 		AttackCommands.new(main_job_trust, main_trust_settings, action_queue),
 		state.AutoBuffMode and BuffCommands.new(main_job_trust, main_trust_settings),
 		state.AutoDebuffMode and DebuffCommands.new(main_job_trust, main_trust_settings),

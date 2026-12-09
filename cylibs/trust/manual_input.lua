@@ -121,10 +121,26 @@ manual_input.action_names = action_names
 -- @treturn string 'ignore' (Trust off, or not ours to judge), 'own' (Trust sent it),
 --   'pass' (Trust idle: let it through and hold), 'pass_cancel' (cancel Trust's walk, let it
 --   through), or 'queue' (hold the packet, queue it first).
+-- Fork (Chain1): commands Trust sends outside its queue (party skillchain steps) are
+-- announced here first, so their packets count as Trust's own for a few seconds.
+manual_input.expected = {}
+
+function manual_input.expect(name, seconds)
+    if name then manual_input.expected[name] = os.clock() + (seconds or 4) end
+end
+
+local function is_expected(name)
+    local until_time = name and manual_input.expected[name]
+    if not until_time then return false end
+    if os.clock() > until_time then manual_input.expected[name] = nil; return false end
+    return true
+end
+
 function manual_input.decide(queue, spec, is_movement)
     if not manual_input.Enabled or spec == nil or queue == nil or queue.is_enabled == false then
         return 'ignore'
     end
+    if is_expected(spec.name) then return 'own' end
     local current = queue.current_action
     if current == nil then return 'pass' end
     local names = action_names(current, {})
