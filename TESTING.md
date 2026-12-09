@@ -1,3 +1,7 @@
+## Current Development Status — 2026-12-09 (America/Chicago), Siphon1 Live
+
+Branch `test/smn-summoning` (d4a0ebf, package Trust-17.7.3-Test15). **Live** 2026-12-09, A: "The trust siphon is working great! All of the new changes are wonderful, it's working so smoothly!" Covers the Summoning menu, Avatar Min MP / Replace Avatar / Auto Siphon MP, `//trust siphon` and the automatic siphon. installed_base is now d4a0ebf (A's word). Not yet promoted to main. A's backlog: maybe an MP setting for Auto Restore Mana Mode later (affects other jobs; on hold). Next: skillchain design (Boom planner into Trust).
+
 ## Current Development Status — 2026-12-08 (America/Chicago), Summoning menu + Elemental Siphon
 
 ### Siphon1
