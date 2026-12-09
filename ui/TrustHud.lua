@@ -326,12 +326,15 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
     local modesMenuItem = ModesMenuItem.new(self.trustModeSettings, "View and change Trust modes.", modeNames, true, "modes")
 
     -- Settings
+    -- Fork (Siphon1): jobs listed here get a short, curated modes menu of their own at the
+    -- top instead of the full Modes list (A, 2026-12-08: SMN first, more jobs later).
+    local curatedModesJob = jobNameShort == 'SMN'
     local menuItems = L{}
-    if not isSubjob and MenuPreferences.layout()=='Full' then
+    if not isSubjob and not curatedModesJob and MenuPreferences.layout()=='Full' then
         menuItems:append(ButtonItem.localized('Modes',i18n.translate('Button_Modes')))
     end
     local childMenuItems = {
-        Modes = not isSubjob and modesMenuItem or nil,
+        Modes = not isSubjob and not curatedModesJob and modesMenuItem or nil,
         Debuffs = debuffSettingsItem,
     }
 
@@ -342,9 +345,14 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
     end
 
     if jobNameShort == 'SMN' then
-        menuItems:append(ButtonItem.default('Blood Pacts', 18))
-        local BloodPactSettingsMenuItem = require('ui/settings/menus/buffs/BloodPactSettingsMenuItem')
-        childMenuItems['Blood Pacts'] = BloodPactSettingsMenuItem.new(trustSettings, trust, trustSettings:getSettings()[trustSettingsMode.value].PartyBuffs, self.trustModeSettings)
+        -- Fork (Siphon1): 'Blood Pacts' (which only held a Modes page) is now 'Summoning' and
+        -- opens the modes editor directly. ui/settings/menus/buffs/BloodPactSettingsMenuItem.lua
+        -- is no longer used (kept for its dormant Blood Pact: Ward picker).
+        menuItems:append(ButtonItem.default('Summoning', 18))
+        childMenuItems['Summoning'] = ModesMenuItem.new(self.trustModeSettings,
+            "Summoner: avatar, Blood Pact: Wards and Elemental Siphon.",
+            L{ 'AutoAssaultMode', 'AutoBuffMode', 'AutoAvatarMode', 'AutoAvatarMinMPMode',
+               'AutoAvatarReplaceMode', 'AutoSiphonMode', 'AutoRestoreManaMode' })
     end
 
     if jobNameShort == 'COR' then
@@ -483,7 +491,7 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
         Reactions = ReactionSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, self.trustModeSettings),
     }, nil, "Gambits", "Job: shared across this installation. Custom: this character/profile only.")
 
-    if not isSubjob and MenuPreferences.layout()~='Full' then
+    if not isSubjob and not curatedModesJob and MenuPreferences.layout()~='Full' then
         menuItems:append(ButtonItem.localized('Modes', i18n.translate('Button_Modes')))
     end
     local settingsMenuItem = MenuItem.new(menuItems, childMenuItems, nil, "Settings", "Configure Trust settings for skillchains, buffs, debuffs and more.")

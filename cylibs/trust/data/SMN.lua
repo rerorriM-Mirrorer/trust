@@ -13,7 +13,27 @@ local Puller = require('cylibs/trust/roles/puller')
 --local Nuker = require('cylibs/trust/roles/nuker')
 
 state.AutoAssaultMode = M{['description'] = 'Auto Assault Mode', 'Off', 'Auto'}
-state.AutoAvatarMode = M{['description'] = 'Avatar Mode', 'Off', 'Ifrit', 'Ramuh', 'Shiva', 'Garuda', 'Leviathan', 'Titan', 'Carbuncle', 'Diabolos', 'Fenrir', 'Siren', 'Cait Sith', 'Release'}
+-- Fork (Siphon1): renamed from 'Avatar Mode' so it reads like the other Auto modes.
+state.AutoAvatarMode = M{['description'] = 'Auto Avatar Mode', 'Off', 'Ifrit', 'Ramuh', 'Shiva', 'Garuda', 'Leviathan', 'Titan', 'Carbuncle', 'Diabolos', 'Fenrir', 'Siren', 'Cait Sith', 'Release'}
+
+-- Fork (Siphon1): A's Summoning menu settings. Percent modes are read by
+-- cylibs/trust/smn/siphon_logic.lua (percent); the first option is the default.
+state.AutoAvatarMinMPMode = M{['description'] = 'Avatar Min MP', '20%', '0%', '10%', '30%', '40%', '50%'}
+for _, value in ipairs({ '0%', '10%', '20%', '30%', '40%', '50%' }) do
+	state.AutoAvatarMinMPMode:set_description(value, value == '0%' and "Always check for the Auto Avatar Mode avatar."
+		or "Skip the Auto Avatar Mode check while MP is below "..value..".")
+end
+state.AutoAvatarReplaceMode = M{['description'] = 'Replace Avatar', 'On', 'Off'}
+state.AutoAvatarReplaceMode:set_description('On', "Release a different pet to summon the Auto Avatar Mode avatar.")
+state.AutoAvatarReplaceMode:set_description('Off', "Only summon when no pet is out; never replace one.")
+state.AutoSiphonMode = M{['description'] = 'Auto Siphon MP', '20%', '10%', '30%', '40%', '50%', '60%', '70%', 'Off'}
+for _, value in ipairs({ '10%', '20%', '30%', '40%', '50%', '60%', '70%' }) do
+	state.AutoSiphonMode:set_description(value, "Elemental Siphon with the best spirit when MP is below "..value.." (needs Auto Restore Mana Mode).")
+end
+state.AutoSiphonMode:set_description('Off', "Never siphon on my own. //trust siphon still works.")
+
+local siphon_logic = require('cylibs/trust/smn/siphon_logic')
+local ElementalSiphonAction = require('cylibs/actions/elemental_siphon')
 
 function SummonerTrust.new(settings, action_queue, battle_settings, trust_settings)
 	local job = Summoner.new()
@@ -70,6 +90,11 @@ function SummonerTrust:check_avatar()
 		return
 	end
 
+	-- Fork (Siphon1): never touch the pet while a siphon runs or waits in the queue.
+	if self:is_siphoning() then
+		return
+	end
+
 	if state.AutoAvatarMode.value == 'Release' then
 		if self.avatar then
 			local actions = L{
@@ -78,27 +103,35 @@ function SummonerTrust:check_avatar()
 			}
 			self.action_queue:push_action(SequenceAction.new(actions, 'release_avatar'), true)
 		end
+		return
 	end
 
 	-- TODO: maybe use a mode delta to turn AutoAvatarMode Off when there are inactive buffs so I can use avatar gambits?
-	if state.AutoAvatarMode.value ~= 'Off' then
-		if self.avatar then
-			if self.avatar:get_mob().name ~= state.AutoAvatarMode.value then
-				local actions = L{
-					JobAbilityAction.new(0, 0, 0, 'Release'),
-					WaitAction.new(0, 0, 0, 2),
-					SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
-					WaitAction.new(0, 0, 0, 2)
-				}
-				self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
-			end
-		else
-			local actions = L{
-				SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
-				WaitAction.new(0, 0, 0, 2)
-			}
-			self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
-		end
+	-- Fork (Siphon1): Avatar Min MP and Replace Avatar decide (siphon_logic.avatar_decision).
+	local player = windower.ffxi.get_player()
+	local decision = siphon_logic.avatar_decision({
+		siphoning = false,
+		wanted = state.AutoAvatarMode.value,
+		mpp = player and player.vitals and player.vitals.mpp,
+		min_mode = state.AutoAvatarMinMPMode.value,
+		replace_mode = state.AutoAvatarReplaceMode.value,
+		has_pet = self.avatar ~= nil,
+		pet_name = self.avatar and self.avatar:get_mob() and self.avatar:get_mob().name,
+	})
+	if decision == 'replace' then
+		local actions = L{
+			JobAbilityAction.new(0, 0, 0, 'Release'),
+			WaitAction.new(0, 0, 0, 2),
+			SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
+			WaitAction.new(0, 0, 0, 2)
+		}
+		self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
+	elseif decision == 'summon' then
+		local actions = L{
+			SpellAction.new(0, 0, 0, spell_util.spell_id(state.AutoAvatarMode.value), nil, self:get_player()),
+			WaitAction.new(0, 0, 0, 2)
+		}
+		self.action_queue:push_action(SequenceAction.new(actions, 'summon_avatar'), true)
 	end
 end
 
@@ -108,15 +141,61 @@ function SummonerTrust:get_inactive_buffs()
 	end)
 end
 
+-------
+-- Fork (Siphon1): true while a siphon this Trust started is queued or running.
+-- Forgets a siphon the queue dropped without running (no completion after 60 s).
+function SummonerTrust:is_siphoning()
+	local action = self.siphon_action
+	if action == nil then return false end
+	if action.completed or action.is_destroyed or os.time() - (self.siphon_started_at or 0) > 60 then
+		self.siphon_action = nil
+		return false
+	end
+	return true
+end
+
+-------
+-- Fork (Siphon1): queue A's SmartSiphon sequence (cylibs/actions/elemental_siphon.lua).
+-- @tparam boolean manual started by //trust siphon (reported even when it can't start)
+-- @treturn boolean, string
+function SummonerTrust:start_siphon(manual)
+	if self:is_siphoning() then
+		return false, 'Elemental Siphon is already running ('..self.siphon_action:stage_name()..').'
+	end
+	local action = ElementalSiphonAction.new({ manual = manual })
+	self.siphon_action = action
+	self.siphon_started_at = os.time()
+	action:on_action_complete():addAction(function(a, _)
+		if self.siphon_action == a then self.siphon_action = nil end
+		-- Let Auto Avatar Mode bring the avatar back promptly instead of up to 10 s later.
+		self.last_avatar_check_time = 0
+	end)
+	self.action_queue:push_action(action, true)
+	return true, manual and 'Elemental Siphon queued.' or nil
+end
+
 function SummonerTrust:check_mp()
-	if state.AutoRestoreManaMode.value ~= 'Off' and windower.ffxi.get_player().vitals.mpp < 20 then
-		local actions = L{
-			JobAbilityAction.new(0, 0, 0, 'Release'),
-			SpellAction.new(0, 0, 0, spell_util.spell_id(self:get_job():get_spirit_for_current_day()), nil, self:get_player()),
-			WaitAction.new(0, 0, 0, 2),
-			JobAbilityAction.new(0, 0, 0, 'Elemental Siphon')
-		}
-		self.action_queue:push_action(SequenceAction.new(actions, 'elemental_siphon'), true)
+	-- Fork (Siphon1): was a fixed Release -> day spirit -> 2 s -> Siphon at 20% MP with no recast,
+	-- weather or learned-spell checks. Now Auto Siphon MP + siphon_logic.should_auto_siphon decide.
+	if os.time() - (self.last_siphon_check_time or 0) < 2 then
+		return
+	end
+	self.last_siphon_check_time = os.time()
+	local player = windower.ffxi.get_player()
+	if not player then return end
+	local recasts = windower.ffxi.get_ability_recasts()
+	local ok = siphon_logic.should_auto_siphon({
+		restore_mode = state.AutoRestoreManaMode.value,
+		siphon_mode = state.AutoSiphonMode.value,
+		mpp = player.vitals and player.vitals.mpp,
+		recast = recasts and recasts[siphon_logic.SIPHON_RECAST_ID],
+		main_job = player.main_job,
+		main_job_level = player.main_job_level,
+		busy = self:is_siphoning(),
+		in_town = Condition.check_conditions(L{ InTownCondition.new() }, player.index),
+	})
+	if ok then
+		self:start_siphon(false)
 	end
 end
 
