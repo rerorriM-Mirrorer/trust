@@ -739,3 +739,9 @@ New **Aggressive**: join the assist target's fight once the assist target is eng
 ### November 21, 2026 - Party requests go to every client
 
 `//trust actall`, `//trust ready`, `//trust standdown` and `//trust stop`/`stopall` now send their request to every Trust client on this PC, the same way `startall` and `pauseall` always have. Like startall, they work without a party: Stop always parks, and Ready, Act and Stand Down still set the state; assisting or following you only happens on clients that have you in their party. (Before, these four sent only to names in the in-game party list, so they needed a party.) The optional `party` word on `startall`/`pauseall` still uses the party list.
+
+### December 8, 2026 - Summoning menu and Elemental Siphon (Siphon1)
+
+On Summoner, **Settings > Summoner > Summoning** (was Blood Pacts) is now the top entry and opens the modes straight away: Auto Assault Mode, Buff Self and Party, Auto Avatar Mode, Avatar Min MP (default 20%: below this MP the avatar check is skipped), Replace Avatar (On: release a different pet to summon the Auto Avatar Mode avatar; Off: only summon when no pet is out), Auto Siphon MP (default 20%, or Off) and Auto Restore Mana Mode. Summoner no longer shows the full Modes list; other modes still work with `//trust set`.
+
+Elemental Siphon now uses A's SmartSiphon logic inside Trust: it picks the best spirit you know for the day and weather, releases the current pet, summons the spirit, waits until it is out plus 1.5 s, uses Elemental Siphon (sending it once more if the game refused it), then releases the spirit; Auto Avatar Mode brings your avatar back. Trust does this on its own when MP drops below Auto Siphon MP (Auto Restore Mana Mode on, Siphon ready, not in town). `//trust siphon` does it now; `//trust siphon status|cancel|settle <s>|retry <s>`. The standalone SmartSiphon addon is kept in `extras/SmartSiphon` for reference; unload it when using this.
