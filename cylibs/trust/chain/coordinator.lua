@@ -109,6 +109,7 @@ function coordinator.new(env)
         data = env.data,
         settings = env.settings,
         chains = {},
+        catalog = {},   -- name -> { at=, list={ {kind=, id=}... } } (party abilities for the closer menu)
         poll = nil,
         plan = nil,
         retry_at = 0,
@@ -380,6 +381,71 @@ function coordinator:ability_name(kind, id)
 end
 
 ----------------------------------------------------------------------------
+-- party catalog: what every client could use right now (closer menu, status)
+
+coordinator.CATALOG_CHECK = 2      -- s between checks of this client's own list (default 2)
+coordinator.CATALOG_RESEND = 20    -- s between repeats of an unchanged list (default 20)
+coordinator.CATALOG_MAX_AGE = 60   -- s before a silent client's list is dropped (default 60)
+
+function coordinator:own_catalog()
+    local ws, bp = self:known_abilities()
+    local list = {}
+    for _, id in ipairs(ws) do list[#list + 1] = { kind = 'ws', id = id, ready = true } end
+    for _, id in ipairs(bp) do list[#list + 1] = { kind = 'bp', id = id, ready = true } end
+    return list
+end
+
+function coordinator:update_catalog(now)
+    if now - (self.catalog_checked or -100) < coordinator.CATALOG_CHECK then return end
+    self.catalog_checked = now
+    local me = self:my_name()
+    if not me then return end
+    local list = self:own_catalog()
+    local encoded = protocol.encode_abilities(list)
+    self.catalog[me] = { at = now, list = list }
+    if encoded ~= self.catalog_sent_text or now - (self.catalog_sent_at or -100) >= coordinator.CATALOG_RESEND then
+        self.catalog_sent_text = encoded
+        self.catalog_sent_at = now
+        self:send('cat', me, encoded)
+    end
+end
+
+-- Every fresh party ability, sorted: { member=, kind=, id=, name= }.
+function coordinator:party_catalog()
+    local now = self:now()
+    local out = {}
+    for name, entry in pairs(self.catalog) do
+        if now - entry.at <= coordinator.CATALOG_MAX_AGE then
+            for _, a in ipairs(entry.list) do
+                out[#out + 1] = { member = name, kind = a.kind, id = a.id, name = self:ability_name(a.kind, a.id) }
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.member ~= b.member then return a.member < b.member end
+        if a.kind ~= b.kind then return a.kind == 'bp' end
+        return a.name < b.name
+    end)
+    return out
+end
+
+-- 'ready' (seen ready in the last poll), 'available' (someone has it now), or 'unavailable'.
+function coordinator:closer_state(closer)
+    local function matches(member, ability)
+        return ability:lower() == closer.ability:lower()
+            and (closer.member == nil or member:lower() == closer.member:lower())
+    end
+    for key, ready in pairs(self.last_offers or {}) do
+        local member, ability = key:match('^([^:]+):(.+)$')
+        if ability and ready and matches(member, ability) then return 'ready' end
+    end
+    for _, a in ipairs(self:party_catalog()) do
+        if matches(a.member, a.name) then return 'available' end
+    end
+    return 'unavailable'
+end
+
+----------------------------------------------------------------------------
 -- skillchain tracker (mirrors Trust SkillchainTracker on plain tables)
 
 -- Current open chain on a mob, as planner input, or nil.
@@ -552,6 +618,12 @@ function coordinator:on_ipc(message)
     if not kind then return end
     if kind == 'set' then
         self:apply_setting(f[1], f[2], true)
+        return
+    end
+    if kind == 'cat' then
+        if f[1] and f[1] ~= self:my_name() and self:in_party(f[1]) then
+            self.catalog[f[1]] = { at = self:now(), list = protocol.decode_abilities(f[2]) }
+        end
         return
     end
     if not self.data then return end
@@ -891,6 +963,7 @@ function coordinator:tick()
     for mob_id, c in pairs(self.chains) do
         if now >= c.expires then self.chains[mob_id] = nil end
     end
+    self:update_catalog(now)
 
     if self.plan then
         if not self:valid_mob(self.plan.mob) then

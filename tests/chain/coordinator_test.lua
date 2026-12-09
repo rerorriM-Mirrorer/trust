@@ -561,6 +561,21 @@ check('Trust paused: no polls and no steps', function()
     eq(#w.commands, 0, table.concat(w.commands, ' | '))
 end)
 
+-- Trust (Chain2): party catalog for the closer menu
+check('every client learns what the others can use (catalog) and closer states', function()
+    local w = standard_party({ settings = { enabled = false } }) -- the catalog works with chains off
+    w:advance(3)
+    local clairvaux = w.by_name['Clairvaux'].sc
+    local seen = {}
+    for _, a in ipairs(clairvaux:party_catalog()) do seen[a.member .. ':' .. a.name] = a.kind end
+    eq(seen['Cioara:Predator Claws'], 'bp', 'pact from Cioara')
+    eq(seen['Myrr:Evisceration'], 'ws', 'weapon skill from Myrr')
+    eq(seen['Clairvaux:Savage Blade'], 'ws', 'own weapon skill')
+    eq(clairvaux:closer_state({ member = 'Cioara', ability = 'Predator Claws' }), 'available')
+    eq(clairvaux:closer_state({ member = 'Cioara', ability = 'Ruinous Omen' }), 'unavailable')
+    eq(clairvaux:closer_state({ ability = 'Evisceration' }), 'available', 'anyone')
+end)
+
 check('AoE weapon skills are never used by default; allow_aoe and the list control them', function()
     -- Only an AoE weapon skill: nothing fires, not even a solo release.
     local w = World.new()

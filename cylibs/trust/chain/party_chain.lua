@@ -125,10 +125,4 @@ function PartyChain:set_closers(list)
     return self.sc:set_everywhere('closers', coordinator.format_closers(list))
 end
 
--- Every ability the party offered in the last poll, as "Member:Ability" -> ready.
--- Filled by the coordinator's offers; used to mark closers available.
-function PartyChain:known_abilities()
-    return self.sc.last_offers or {}
-end
-
 return PartyChain

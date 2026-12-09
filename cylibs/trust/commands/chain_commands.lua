@@ -96,23 +96,13 @@ function ChainCommands:handle_status()
             s.enabled and 'ON' or 'OFF', s.closers_only ~= false and 'closers' or 'any',
             s.hold_for_three and 'on' or 'off', s.allow_aoe and 'on' or 'off', s.hold_queue ~= false and 'on' or 'off'),
     }
-    local offered = c:known_abilities()
     local closers = c:closers()
     if #closers == 0 then
-        lines[#lines + 1] = 'Closers: none (//trust chain closer add Cioara:Predator Claws)'
+        lines[#lines + 1] = 'Closers: none (Skillchains menu, or //trust chain closer add Cioara:Predator Claws)'
     end
     for i, entry in ipairs(closers) do
-        local seen = 'not seen yet'
-        for key, ready in pairs(offered) do
-            local who, ability = key:match('^([^:]+):(.+)$')
-            if ability and ability:lower() == entry.ability:lower()
-                    and (entry.member == nil or who:lower() == entry.member:lower()) then
-                seen = ready and 'ready' or 'available'
-                if ready then break end
-            end
-        end
         lines[#lines + 1] = string.format('%d. [%s] %s%s - %s', i, entry.enabled and 'on' or 'off',
-            entry.member and (entry.member .. ' ') or 'Anyone: ', entry.ability, seen)
+            entry.member and (entry.member .. ' ') or 'Anyone: ', entry.ability, c.sc:closer_state(entry))
     end
     lines[#lines + 1] = 'Last plan: ' .. tostring(c.sc.last_plan) .. ' | Last result: ' .. tostring(c.sc.last_result)
     for _, line in ipairs(lines) do
