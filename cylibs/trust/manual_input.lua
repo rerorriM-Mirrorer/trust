@@ -24,7 +24,28 @@ manual_input.HoldSeconds = 1.0   -- seconds Trust waits after your action goes s
 
 local CATEGORY = { [0x03] = 'spell', [0x09] = 'ability', [0x07] = 'weaponskill', [0x10] = 'ranged' }
 
-local function quoted(prefix, name, target_id)
+-- Fork (Siphon1): a held press aimed at yourself or your pet is resent with <me>/<pet>, not the
+-- number. With a number only GearSwap can read the command; a held Release came back as
+-- `/ja "Release" 720983` -> "A command error occurred" in A's 2026-12-07/08 logs (Verified).
+-- lookups.player_id / lookups.pet_id let host tests skip the game calls.
+local function self_or_pet(target_id, lookups)
+    local player_id, pet_id
+    if lookups and (lookups.player_id or lookups.pet_id) then
+        player_id, pet_id = lookups.player_id, lookups.pet_id
+    elseif windower and windower.ffxi and windower.ffxi.get_player then
+        local me = windower.ffxi.get_player()
+        player_id = me and me.id
+        local pet = windower.ffxi.get_mob_by_target and windower.ffxi.get_mob_by_target('pet')
+        pet_id = pet and pet.id
+    end
+    if player_id ~= nil and target_id == player_id then return '<me>' end
+    if pet_id ~= nil and target_id == pet_id then return '<pet>' end
+    return nil
+end
+
+local function quoted(prefix, name, target_id, lookups)
+    local token = self_or_pet(target_id, lookups)
+    if token then return string.format('%s "%s" %s', prefix, name, token) end
     return string.format('%s "%s" %d', prefix, name, target_id)
 end
 
@@ -44,15 +65,15 @@ function manual_input.describe(id, p, lookups)
         if kind == 'spell' then
             local r = res.spells[param]
             if r == nil then return nil end
-            spec = { kind = kind, name = r.en, command = quoted(r.prefix or '/ma', r.en, target_id) }
+            spec = { kind = kind, name = r.en, command = quoted(r.prefix or '/ma', r.en, target_id, lookups) }
         elseif kind == 'ability' then
             local r = res.job_abilities[param]
             if r == nil then return nil end
-            spec = { kind = kind, name = r.en, command = quoted(r.prefix or '/ja', r.en, target_id) }
+            spec = { kind = kind, name = r.en, command = quoted(r.prefix or '/ja', r.en, target_id, lookups) }
         elseif kind == 'weaponskill' then
             local r = res.weapon_skills[param]
             if r == nil then return nil end
-            spec = { kind = kind, name = r.en, command = quoted('/ws', r.en, target_id) }
+            spec = { kind = kind, name = r.en, command = quoted('/ws', r.en, target_id, lookups) }
         else
             spec = { kind = kind, name = 'Ranged Attack', command = string.format('/ra %d', target_id) }
         end
@@ -69,7 +90,7 @@ function manual_input.describe(id, p, lookups)
         end
         local r = item_id and res.items[item_id]
         if r == nil then return nil end
-        spec = { kind = 'item', name = r.en, command = quoted('/item', r.en, target_id),
+        spec = { kind = 'item', name = r.en, command = quoted('/item', r.en, target_id, lookups),
                  target_id = target_id, target_index = p['Player Index'] }
     end
     return spec
@@ -87,6 +108,10 @@ local function action_names(action, out)
         if type(action[field]) == 'string' then out[action[field]] = true end
     end
     if action.spec and action.spec.name then out[action.spec.name] = true end
+    -- Fork (Siphon1): actions that send several commands list them (ElementalSiphonAction).
+    if type(action.own_names) == 'table' then
+        for name in pairs(action.own_names) do out[name] = true end
+    end
     if action.__type == 'RangedAttack' then out['Ranged Attack'] = true end
     return out
 end

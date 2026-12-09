@@ -26,6 +26,13 @@ check(mi.describe(0x01A,{Category=0x02,Param=0,Target=1001})==nil,'engage is not
 check(mi.describe(0x01A,{Category=0x0F,Param=0,Target=1001})==nil,'switch target is not an action')
 s=mi.describe(0x037,{Bag=8,Slot=3,Player=7,['Player Index']=9},{items=function(b,sl)return b==8 and sl==3 and 27556 end})
 check(s.kind=='item' and s.command=='/item "Echad Ring" 7','item')
+-- Siphon1: a held press aimed at yourself or your pet resends with <me>/<pet>
+s=mi.describe(0x01A,{Category=0x09,Param=35,Target=500},{player_id=500,pet_id=600})
+check(s.command=='/jobability "Provoke" <me>','self target -> <me>')
+s=mi.describe(0x01A,{Category=0x09,Param=595,Target=600},{player_id=500,pet_id=600})
+check(s.command=='/pet "Flaming Crush" <pet>','pet target -> <pet>')
+s=mi.describe(0x01A,{Category=0x03,Param=376,Target=1001},{player_id=500,pet_id=600})
+check(s.command=='/song "Horde Lullaby" 1001','other target keeps the number')
 
 -- decide
 local function list(t)return{it=function()local i=0;return function()i=i+1;return t[i]end end}end
