@@ -120,4 +120,28 @@ function siphon_logic.avatar_decision(f)
     return 'replace'
 end
 
+-------
+-- Fork (Ward1): should the avatar check wait for a missing Blood Pact: Ward? Pure.
+-- Before, ANY enabled ward whose buff was missing stopped the check, even one that
+-- couldn't be used (pact on recast, avatar not learned, too little MP), so Auto Avatar
+-- Mode almost never ran (A 2026-12-10: Garuda only came out for Hastega).
+-- A ward blocks only when it is usable right now, and for at most wait_seconds.
+-- @tparam table wards { {name=, active=, usable=} ... } (enabled wards only)
+-- @tparam table since name -> first time this ward was seen missing and usable (updated here)
+-- @tparam number now seconds
+-- @tparam number wait_seconds how long to wait for the buffer (Ward wait)
+-- @treturn string|nil the ward being waited for
+function siphon_logic.ward_to_wait_for(wards, since, now, wait_seconds)
+    local waiting = nil
+    for _, w in ipairs(wards) do
+        if w.active or not w.usable then
+            since[w.name] = nil
+        else
+            since[w.name] = since[w.name] or now
+            if now - since[w.name] < wait_seconds and waiting == nil then waiting = w.name end
+        end
+    end
+    return waiting
+end
+
 return siphon_logic

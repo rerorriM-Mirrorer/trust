@@ -26,6 +26,12 @@ end
 state.AutoAvatarReplaceMode = M{['description'] = 'Replace Avatar', 'On', 'Off'}
 state.AutoAvatarReplaceMode:set_description('On', "Release a different pet to summon the Auto Avatar Mode avatar.")
 state.AutoAvatarReplaceMode:set_description('Off', "Only summon when no pet is out; never replace one.")
+-- Fork (Ward1): how long the avatar check waits for a usable missing Blood Pact: Ward.
+state.AutoAvatarWardWaitMode = M{['description'] = 'Ward Wait', '15 s', '0 s', '5 s', '10 s', '30 s', '60 s'}
+for _, value in ipairs({ '5 s', '10 s', '15 s', '30 s', '60 s' }) do
+	state.AutoAvatarWardWaitMode:set_description(value, "With Buff Self and Party on, hold the avatar check up to "..value.." while a missing Blood Pact: Ward can be used.")
+end
+state.AutoAvatarWardWaitMode:set_description('0 s', "Never hold the avatar check for Blood Pact: Wards.")
 state.AutoSiphonMode = M{['description'] = 'Auto Siphon MP', '20%', '10%', '30%', '40%', '50%', '60%', '70%', 'Off'}
 for _, value in ipairs({ '10%', '20%', '30%', '40%', '50%', '60%', '70%' }) do
 	state.AutoSiphonMode:set_description(value, "Elemental Siphon with the best spirit when MP is below "..value.." (needs Auto Restore Mana Mode).")
@@ -86,7 +92,8 @@ function SummonerTrust:check_avatar()
 	end
 	self.last_avatar_check_time = os.time()
 
-	if state.AutoBuffMode.value ~= 'Off' and self:get_inactive_buffs():length() > 0 then
+	-- Fork (Ward1): wait only for a ward that can go up now, for at most AutoAvatarWardWaitMode.
+	if state.AutoBuffMode.value ~= 'Off' and self:ward_to_wait_for() ~= nil then
 		return
 	end
 
@@ -142,6 +149,36 @@ end
 function SummonerTrust:push_avatar_action(action)
 	action.act_exempt = true
 	self.action_queue:push_action(action, true)
+end
+
+-------
+-- Fork (Ward1): the enabled Blood Pact: Ward the avatar check should wait for, or nil.
+-- Usable = Blood Pact: Ward recast ready, enough MP, and the ward's avatar learned.
+function SummonerTrust:ward_to_wait_for()
+	local wait = tonumber(tostring(state.AutoAvatarWardWaitMode.value):match('^(%d+) s$'))
+	if not wait or wait <= 0 then return nil end
+	local player = windower.ffxi.get_player()
+	local recasts = windower.ffxi.get_ability_recasts() or {}
+	local ward_recast = res.job_abilities:with('en', 'Blood Pact: Ward')
+	local recast_ready = ward_recast and recasts[ward_recast.recast_id] == 0
+	local learned = windower.ffxi.get_spells() or {}
+	local wards = {}
+	for gambit in self.party_buffs:it() do
+		local ability = gambit:isEnabled() and gambit:getAbility()
+		if ability and ability.__type == 'BloodPactWard' then
+			local buff = buff_util.buff_for_job_ability(ability:get_job_ability_id())
+			local avatar = ability:get_avatar_name()
+			local spell_id = avatar and spell_util.spell_id(avatar)
+			wards[#wards + 1] = {
+				name = ability:get_name(),
+				active = buff ~= nil and buff_util.is_buff_active(buff.id),
+				usable = buff ~= nil and recast_ready and spell_id ~= nil and learned[spell_id] == true
+					and player ~= nil and player.vitals.mp >= ability:get_mp_cost(),
+			}
+		end
+	end
+	self.ward_missing_since = self.ward_missing_since or {}
+	return siphon_logic.ward_to_wait_for(wards, self.ward_missing_since, os.time(), wait)
 end
 
 function SummonerTrust:get_inactive_buffs()

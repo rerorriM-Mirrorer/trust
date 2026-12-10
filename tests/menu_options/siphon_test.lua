@@ -66,6 +66,17 @@ check(av{wanted='Cait Sith',has_pet=true,pet_name='CaitSith'}=='keep','Cait Sith
 check(av{siphoning=true}=='skip','siphon running -> skip')
 check(av{wanted='Off'}=='skip','mode Off -> skip')
 
+-- Ward1: the avatar check waits only for a usable missing ward, and only for a while
+local since={}
+check(logic.ward_to_wait_for({{name='Hastega II',active=true,usable=true}},since,0,15)==nil,'active ward -> no wait')
+check(logic.ward_to_wait_for({{name='Reraise II',active=false,usable=false}},since,0,15)==nil,'unusable missing ward (recast/not learned/MP) -> no wait')
+check(logic.ward_to_wait_for({{name='Hastega II',active=false,usable=true}},since,100,15)=='Hastega II','usable missing ward -> wait')
+check(logic.ward_to_wait_for({{name='Hastega II',active=false,usable=true}},since,110,15)=='Hastega II','still within 15 s')
+check(logic.ward_to_wait_for({{name='Hastega II',active=false,usable=true}},since,116,15)==nil,'gives up after 15 s')
+check(logic.ward_to_wait_for({{name='Hastega II',active=true,usable=true}},since,120,15)==nil and since['Hastega II']==nil,'landing resets the timer')
+check(logic.ward_to_wait_for({{name='Hastega II',active=false,usable=true}},since,200,15)=='Hastega II','waits again next time it wears')
+check(logic.ward_to_wait_for({{name='Reraise II',active=false,usable=false},{name='Hastega II',active=false,usable=true}},{},0,15)=='Hastega II','one usable ward is enough')
+
 -- ElementalSiphonAction with a fake game
 local function game(opts)
     local g={t=0,sent={},said={},recast=0,pet=opts.pet,mp=opts.mp or 1000}
