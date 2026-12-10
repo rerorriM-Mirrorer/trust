@@ -1,3 +1,17 @@
+## Current Development Status — 2026-12-10 (America/Chicago), Ward Wait
+
+### Ward1
+
+Branch `test/ward-wait` (from `test/party-chain` f3ac879). STACK: ... -> test/smn-summoning@6411b19 -> test/party-chain@f3ac879 -> test/ward-wait (this). installed_base: f3ac879 (Test17) by A's word 2026-12-10 ("Seems to be working pretty well. Skillchains going off"). **Live:** Chain1 party skillchains fire (A 2026-12-10); Chain2 menu used, no problems reported. Package contains files changed since f3ac879.
+
+**Why.** A: Cioara still doesn't summon the Auto Avatar Mode avatar; Garuda only appears to refresh Hastega. Verified cause: `check_avatar` returned whenever AutoBuffMode was on and any enabled Blood Pact: Ward buff was missing (defaults: Reraise II, Crimson Howl, Hastega II, Crystal Blessing, Ecliptic Howl), usable or not, so the check almost never ran; the Buffer's ward sequence was the only thing summoning avatars.
+
+**What changed (Verified).** `siphon_logic.ward_to_wait_for(wards, since, now, wait)`: waits only for a missing ward that is usable now, at most `wait` s per missing spell (timer resets when the buff lands or the ward stops being usable). `SummonerTrust:ward_to_wait_for()`: usable = Blood Pact: Ward recast 0, MP >= ward cost, ward's avatar summon learned. New mode `AutoAvatarWardWaitMode` ('Ward Wait': 15 s default; 0/5/10/30/60 s) in the Summoning menu after Replace Avatar.
+
+**Checks.** luac5.1 -p on changed files PASS; `siphon_test.lua` 61 checks (+8 ward cases); full host suite 69 pass / 11 fail, same 11 files.
+
+**Live.** None for Ward1. **Pending.** Ward1 checklist. **Inferred:** buff_util.buff_for_job_ability returns the ward buffs for these pacts (it did before; unchanged).
+
 ## Current Development Status — 2026-12-09 (America/Chicago), Skillchains menu
 
 ### Chain2

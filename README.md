@@ -759,3 +759,7 @@ Also: Summoner's Auto Avatar Mode summons between fights in Act now (before, it 
 ### December 9, 2026 - Skillchains menu (Chain2)
 
 The main menu has **Skillchains** (above Pulling; in the Full layout right after the job buttons). It shows your closer list, best first, each marked ready, available (someone has it right now) or unavailable. **Add** lists what the party can use right now (everyone's weapon skills and their current avatar's pacts; each Trust shares its list every few seconds); new closers go to the bottom. **Toggle** turns one off without removing it, **Remove**, **Move Up** and **Move Down** edit the order, and **Settings** has Party Skillchains on/off, When no closer is ready (Hold for closers / Any chain), Hold TP for 3-step chains, Allow AoE weapon skills and Pause other actions before my step. Every change reaches all your clients.
+
+### December 10, 2026 - Ward Wait (Ward1)
+
+Summoner's Auto Avatar Mode no longer stands aside for every missing Blood Pact: Ward in your Buffs list. It now waits only for a missing ward that can actually be used right now (Blood Pact: Ward ready, enough MP, its avatar learned), and only for **Ward Wait** seconds (Summoning menu, default 15 s; 0 s never waits). After that, or when the ward lands, your Auto Avatar Mode avatar is summoned as usual.
