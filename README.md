@@ -791,3 +791,9 @@ The **Conditions** list now lays out its rows to fill its box. New menu pictures
 ### December 11, 2026 - Songs cursor, Confirm opens Edit, job Pulling straight to Actions (Menus2)
 
 **Songs** now always puts the cursor on your current song set, both when you open it and when you come back from a set. The song editor's buttons are Pianissimo, Marcato, Clear. In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull Actions), **Confirm on an entry opens its Edit screen**; the Edit button is still there for now. A job's own **Pulling** (with shared pulling on) now opens straight into its pull Actions list; the pulling modes are on the main menu's Pulling page.
+
+### December 11, 2026 - Confirm opens Conditions, Tags button, Movement holds Following/Recovery/Paths (List3/Edit2, Move2)
+
+In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull Actions), the cursor now starts **in the list on the first entry**. **Confirm on an entry opens its Conditions** straight away: the box is labelled with the entry ("Cure IV -> Ally"), the cursor starts on Add, and the buttons are Add, Remove, Invert, Edit and the new **Tags**, which opens the full editor (ability, target, tags). The list's Edit button is gone. Backing out of Conditions puts you back on the same entry. Songs also takes the cursor again when you back out of a set with Escape/Circle.
+
+**Movement** now holds **Following, Recovery and Paths** as buttons on the right of its options; they are no longer on the main menu's top level (either layout). Movement's Save and Status buttons are gone: its options save when you leave the page, and the movement receiver status is now `//trust movement status` (or just `//trust movement`).

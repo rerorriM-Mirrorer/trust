@@ -1,3 +1,21 @@
+## Current Development Status — 2026-12-11 (America/Chicago), List3/Edit2 + Move2 (Test28)
+
+Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> @dd01fb6 (Menus2, Test27) -> 8286c93 (List3/Edit2) -> 1234899 (Move2) + this docs commit. installed_base: dd01fb6 (Test27, installed and Live per A 2026-12-11 06:54). Package Test28 = files changed since dd01fb6.
+
+**Live (A, Test27).** Songs cursor starts on the current set; song editor button order clearer; Confirm on a gambit entry opens Edit ("so far so good"); job Pulling has no modes.
+
+**What changed (Verified by host tests/reading).**
+- List3/Edit2: every GambitSettingsMenuItem list sets focusOnOpen + focusOnReturn and opens on row 1. The Edit button is gone. Confirm (DIK 28) on an entry opens the shared Conditions menu item (cursor reset to Add via setMenuIndex(nil)); if the entry's conditions aren't editable, it opens Tags; lists whose style disallows Edit keep the old Confirm. Conditions box label "Ability -> Target" (FFXIPickerView with a TitleBorderView, set like FFXIWindow:setTitle). Conditions buttons: Add, Remove, Invert, Edit, Tags; Tags = the old Edit screen (Confirm, Edit) without its Conditions button. Coming back from Conditions lands on the same entry (returnRow, scrolled into view).
+- Menu: Escape/Circle back to a view with focusOnReturn + focusOnOpen and a cursor gives it focus (also Songs).
+- Move2: MovementSettingsMenuItem.new(owner, children) with Following, Recovery, Paths buttons in that order; Save and Status removed. TrustHud:getMovementMenuItem builds it in reloadJobMenuItems (both layouts) so Following/Paths follow job changes. Main menu: Following, Recovery, Paths removed from the top level (Condensed: Jobs, Skillchains, Pulling, Alter Egos, Movement, Config; Full: Jobs, Skillchains, Profiles, Commands, Movement, Config). New `//trust movement [status]` prints the receiver status.
+- `_addon.build` 'Test28 (List3+Move2)'.
+
+**Checks.** check_syntax (lupa lua51) PASS on 7 changed source + 5 test .lua files. New: gambit_entry_conditions_test 18, movement_status_command_test 5. Updated: menu_test (+2 Escape focus), menu_simplify_test (Move2 menus), stuck_recovery_wiring_test (Movement buttons). Full host suite (lupa luajit21, fresh runtime per file) 79 pass / 11 fail, same 11 files.
+
+**Inferred.** The cursor lands on Add (not in the Conditions list) because Menu:showMenu requests focus after the view is presented, as in the Songs report before Bard2. The box label's look (font, centring) is not host-tested.
+
+**Pending.** Test28 checklist. Movement options now save only on exit; with "Save options on exit" off there is no Save button on Movement (Inferred: A has it on).
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Menus2 (Test27)
 
 Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> 31d34be (Menus2) + this docs commit. installed_base: 6393495 (Test26, A 2026-12-11 05:50). Package Test27 = files changed since 6393495.
