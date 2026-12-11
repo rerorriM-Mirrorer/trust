@@ -79,7 +79,10 @@ coordinator.default_settings = {
     allow_aoe = false,   -- AoE weapon skills (aoe_ws list) may be used; off = never offered
     aoe_ws = coordinator.DEFAULT_AOE_WS, -- comma list of weapon skill names treated as AoE
     prefer_bp = true,    -- a chain that uses a blood pact beats one that doesn't (before chain level)
-    grace = 1.0,         -- seconds after a continuation window opens before the next step fires
+    grace = 0,           -- seconds after a continuation window opens before the next step fires
+                         -- (Fork Chain3, A 2026-12-11: was 1.0; step_margin still applies)
+    -- timing_version: not a default on purpose (party_chain.lua sets it once; a default
+    -- would make old files look migrated, since config.load fills missing keys)
     targets = '',        -- comma list: Light,Fusion,Fire
     openers = '',        -- comma list: Savage Blade,Cioara:Flaming Crush (no menu; kept from Boom)
     closers = '',        -- ordered list "on:Member:Ability,off::Ability" (member may be empty)
@@ -1009,7 +1012,7 @@ end
 local BOOL_KEYS = { enabled=true, hold_for_three=true, allow_bp=true, mixed=true, prefer_bp=true, allow_aoe=true,
     closers_only=true, hold_queue=true, debug=true }
 local NUMBER_KEYS = { max_steps=true, hold_max_tp=true, min_tp=true, poll_window=true,
-    ack_window=true, step_margin=true, step_timeout=true, retry_delay=true, solo_tp=true,
+    ack_window=true, timing_version=true, step_margin=true, step_timeout=true, retry_delay=true, solo_tp=true,
     retry_interval=true, grace=true, color_member=true, color_ability=true, color_chain=true }
 local TEXT_KEYS = { targets=true, openers=true, announce=true, aoe_ws=true, closers=true }
 

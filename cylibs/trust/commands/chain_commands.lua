@@ -29,6 +29,7 @@ function ChainCommands.new()
     self:add_command('hold3', self.handle_hold3, 'Save TP for a 3-step chain', L{ 'on|off' })
     self:add_command('aoe', self.handle_aoe, 'AoE weapon skills: on|off|list|add|remove|reset', L{ 'on|off|list|add|remove|reset', '<name>' })
     self:add_command('hold', self.handle_hold, 'Pause other Trust actions while your step is coming up', L{ 'on|off' })
+    self:add_command('grace', self.handle_grace, 'Seconds after the window opens before a step fires (default 0)', L{ '<seconds>' })
     self:add_command('debug', self.handle_debug, 'Planner messages in chat', L{ 'on|off' })
     return self
 end
@@ -172,6 +173,13 @@ function ChainCommands:handle_hold(_, value)
     local v = onoff(value)
     if v == nil then return false, 'Usage: //trust chain hold on|off' end
     return set('hold_queue', tostring(v))
+end
+
+-- Fork (Chain3): live timing tune, shared with every client like the other chain settings.
+function ChainCommands:handle_grace(_, value)
+    local n = tonumber(value)
+    if n == nil or n < 0 or n > 3 then return false, 'Usage: //trust chain grace <seconds 0-3>' end
+    return set('grace', tostring(n))
 end
 
 function ChainCommands:handle_debug(_, value)

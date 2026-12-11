@@ -55,6 +55,12 @@ function PartyChain.new(trust, queue, enabled)
 
     local config = require('config')
     self.settings = config.load('data/chain_settings.xml', coordinator.default_settings)
+    -- Fork (Chain3, A 2026-12-11): fire when the window opens (grace 1.0 -> 0), once.
+    if (tonumber(self.settings.timing_version) or 0) < 1 then
+        self.settings.grace = 0
+        self.settings.timing_version = 1
+        self.settings:save('all')
+    end
 
     local data, err = require('cylibs/trust/chain/chain_data').load()
     if not data then message('Party skillchains unavailable: ' .. tostring(err)) end

@@ -500,14 +500,15 @@ local function landing_times(w)
     return times
 end
 
-check('grace period: a continuation fires 1s after its window opens; grace 0 restores the 0.4s margin', function()
-    local w = standard_party()
+-- Fork (Chain3, A 2026-12-11): default grace is now 0; grace 1 kept as an explicit setting.
+check('grace period: grace 1 fires 1s after its window opens; default grace 0 keeps only the 0.4s margin', function()
+    local w = standard_party({ settings = { grace = 1.0 } })
     w:advance(20)
     local t = landing_times(w)
     eq(#t, 3, table.concat(w.log, ' | '))
     -- weapon skills land ~1s after input in the simulation: 3s delay + 1s grace + 1s
     assert(t[2] - t[1] >= 4.95 and t[2] - t[1] < 5.2, 'step 2 gap ' .. (t[2] - t[1]))
-    local w0 = standard_party({ settings = { grace = 0 } })
+    local w0 = standard_party()
     w0:advance(20)
     local t0 = landing_times(w0)
     assert(t0[2] - t0[1] < 4.6, 'grace 0 gap ' .. (t0[2] - t0[1]))
