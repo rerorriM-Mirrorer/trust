@@ -271,8 +271,15 @@ function SongSettingsMenuItem:getPianissmoSongsMenuItem()
         ButtonItem.default('Clear All'),
     }, {}, function(_, _)
         local songs = T(self.trustSettings:getSettings())[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].PianissimoSongs
+        -- Fork (A 2026-12-11): Jobs with no Pianissimo song selected (or none at all) crashed
+        -- here ("attempt to index field '?'"); the button is now disabled then, and this guards too.
+        local selectedSong = self.selectedPianissimoSongIndex and songs[self.selectedPianissimoSongIndex]
+        if type(selectedSong) ~= 'table' then
+            addon_system_error("Add or select a Pianissimo song first.")
+            return nil
+        end
 
-        local configItem = MultiPickerConfigItem.new("Jobs", songs[self.selectedPianissimoSongIndex]:get_job_names(), job_util.all_jobs(), function(jobNameShort)
+        local configItem = MultiPickerConfigItem.new("Jobs", selectedSong:get_job_names(), job_util.all_jobs(), function(jobNameShort)
             return i18n.resource('jobs', 'ens', jobNameShort)
         end)
 
@@ -296,6 +303,11 @@ function SongSettingsMenuItem:getPianissmoSongsMenuItem()
 
         return jobsPickerView
     end, "Pianissimo", "Choose jobs to pianissimo this song on.")
+
+    editJobsMenuItem.enabled = function()
+        local songs = T(self.trustSettings:getSettings())[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].PianissimoSongs
+        return self.selectedPianissimoSongIndex ~= nil and type(songs[self.selectedPianissimoSongIndex]) == 'table'
+    end
 
     local editPianissimoSongsMenuItem = MenuItem.new(L{
         ButtonItem.default('Add'),
