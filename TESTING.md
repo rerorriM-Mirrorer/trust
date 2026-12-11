@@ -1,3 +1,19 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Movement edges + Move Priority
+
+### Move1
+
+Branch `test/combat-page`. STACK: ... -> test/party-chain@f3ac879 -> test/ward-wait@98b74c3 -> test/combat-page (Combat1 ec1b25b, Move1 this). installed_base: ec1b25b (Test19, A installing 2026-12-11). Package Test20 = files changed since ec1b25b.
+
+**Why.** A 2026-12-11: put following edge to edge in the Movement menu, have "measure from body edges" apply to Mirror Distance too, and add the movement priority setting. Also: menutrace command not recognized; is there a version/Test command.
+
+**What changed (Verified).** New `cylibs/movement/movement_settings.lua` reads addon `movement.edge_distance` (default true) and `movement.move_priority` (Low/Normal/High, default Normal), missing keys = defaults. Follower `get_reach`: Follow Distance + both model sizes when edges on (not Path, Retreat, or Fan Out slots). CombatMode: Mirror uses CombatDistanceCondition(beyond_only) + RunTo with edges; Auto/Flank read the same setting live (profile EdgeDistance no longer read); `get_priority()` = Move Priority (low 0 / default 1 / high 3; only reorders waiting actions, never interrupts the running one). Movement menu: rows 'Measure from body edges' and 'Move Priority' appended. `_addon.build = 'Test20 (Move1)'` shown by `//trust version`, load message and `//trust menu status`.
+
+**Found (Verified).** The trace command is `//trust menu rendertrace [on|mark|save|off|status]` (commands/MenuCommands.lua); there is no `//trust menutrace`. The earlier Combat1 reply/checklist named the wrong command.
+
+**Checks.** check_syntax PASS on 11 files; new move_settings_test 9 checks; follow_formation_test and stuck_recovery_wiring_test updated (get_reach stub; two new Movement rows); full suite 71 pass / 11 fail, same 11 files.
+
+**Live.** None. **Pending.** Test20 checklist. **Inferred:** a party member's get_mob() has model_size like other mobs.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Combat page
 
 ### Combat1

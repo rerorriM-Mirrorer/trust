@@ -767,3 +767,7 @@ Summoner's Auto Avatar Mode no longer stands aside for every missing Blood Pact:
 ### December 11, 2026 - Combat page (Combat1)
 
 Choosing **Combat** in a job's settings now opens one page right away: Auto Engage Mode, Combat Positioning Mode (the old Combat Mode), Combat Distance, Mirror Distance and Engage Distance. Changes save when you leave the page; **Reset** sets the distances back to 0, 0.5 and 30 yalms (modes stay). "Measure from body edges" is no longer in the menu and is on (Auto and Flank combat distance; following and Mirror still measure centre to centre). New profiles start with Combat Distance 0.
+
+### December 11, 2026 - Movement: body edges and Move Priority (Move1)
+
+The **Movement** menu has two new rows at the bottom. **Measure from body edges** (on) now covers Follow Distance, Mirror Distance and Combat Distance, so each is the gap between bodies rather than between centres; Path, Retreat and Fan Out slots still use centres. **Move Priority** (Low / Normal / High, default Normal) decides where combat positioning moves (Auto, Mirror, Flank) wait in Trust's queue: High puts them ahead of ordinary queued actions, Low lets everything else go first. Nothing that is already running gets interrupted. `//trust version` and the load message now show the test package (e.g. Test20).
