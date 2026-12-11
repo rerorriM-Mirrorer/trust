@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Menus2 (Test27)
+
+Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> 31d34be (Menus2) + this docs commit. installed_base: 6393495 (Test26, A 2026-12-11 05:50). Package Test27 = files changed since 6393495.
+
+**Live (A, Test26).** Bard job menu good; no white flash ("much rarer"), feels better with remote input; song set cursor switching sets right away is wanted; Following and Pulling pages "much better, cleaner"; Config condensed. Reports: Songs opens with the cursor on Create, not the current set. A testing Valor Minuet IV as Pianissimo song (Jobs: PLD) and as Song 3; Myrr keeps resinging Pianissimo songs (design question, not changed).
+
+**What changed (Verified by host tests/reading).** Song Sets list: focusOnOpen + new Menu focusOnReturn, so the cursor starts in the list on open and on return. Song editor buttons: Pianissimo, Marcato, Clear. Edit1: Enter/Confirm (DIK 28) on an entry in any GambitSettingsMenuItem list opens its Edit child when enabled (Edit button kept). Page2: job Pulling has no modes page; with shared pulling on, TrustHud uses the Actions list itself as the job's Pulling. `_addon.build` 'Test27 (Menus2)'.
+
+**Checks.** check_syntax PASS on 10 changed .lua files; updated menu_simplify_test, shared_preferences_menu_test, brd_song_slots_test (focus flags). Full host suite 77 pass / 11 fail, same 11 files.
+
+**Pending.** Test27 checklist. Edit1 has no host test of the key wrapper (Pending live).
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Menus1 (Test26)
 
 Branch `test/menu-batch`. STACK: ... -> test/ward-wait@98b74c3 -> test/combat-page@74715b4 (Dummy1, Live) -> test/menu-batch (Bard1 466ba64, List2 4d54fa4, Page1 15cca48, Flash1 ca1c26f, label/README 4106769, this docs commit). installed_base: 74715b4 (Test25, Live A 2026-12-11). Package Test26 = files changed since 74715b4.
