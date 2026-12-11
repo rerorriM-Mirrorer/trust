@@ -1418,6 +1418,61 @@ function Migration_v41:getDescription()
     return 'Add role priority settings.'
 end
 
+---------------------------
+-- Fork (Silence1, A 2026-12-11): Ailments gets "Self: Silence > Echo Drops" (off by
+-- default, needs at least one Echo Drops) just before a self Silena entry. Silenced
+-- characters can't cast Silena on themselves; the item works while silenced.
+-- @class module
+-- @name Migration_Fork_EchoDrops1
+
+local Migration_Fork_EchoDrops1 = setmetatable({}, { __index = Migration })
+Migration_Fork_EchoDrops1.__index = Migration_Fork_EchoDrops1
+Migration_Fork_EchoDrops1.__class = 'Migration_Fork_EchoDrops1'
+
+function Migration_Fork_EchoDrops1.new()
+    local self = setmetatable(Migration.new(), Migration_Fork_EchoDrops1)
+    return self
+end
+
+local function self_silena_index(gambits)
+    for i, gambit in ipairs(gambits or {}) do
+        local ability = type(gambit) == 'table' and gambit.getAbility and gambit:getAbility()
+        if ability and ability.get_name and ability:get_name() == 'Silena' and gambit:getAbilityTarget() == 'Self' then
+            return i
+        end
+    end
+    return nil
+end
+
+local function has_echo_drops(gambits)
+    for _, gambit in ipairs(gambits or {}) do
+        local ability = type(gambit) == 'table' and gambit.getAbility and gambit:getAbility()
+        if ability and ability.get_item_name and ability:get_item_name() == 'Echo Drops' then return true end
+    end
+    return false
+end
+
+function Migration_Fork_EchoDrops1:shouldPerform(trustSettings, _, _)
+    return L{ 'WHM', 'SCH' }:contains(trustSettings.jobNameShort)
+end
+
+function Migration_Fork_EchoDrops1:perform(trustSettings, _, _)
+    local modeNames = list.subtract(L(T(trustSettings:getSettings()):keyset()), L{'Version','Migrations'})
+    for modeName in modeNames:it() do
+        local removal = trustSettings:getSettings()[modeName].StatusRemovalSettings
+        local gambits = removal and removal.Gambits
+        local index = gambits and self_silena_index(gambits)
+        if index and not has_echo_drops(gambits) then
+            gambits:insert(index, Gambit.new("Self", L{GambitCondition.new(HasBuffsCondition.new(L{"silence"}, 1), "Self")},
+                UseItem.new("Echo Drops", L{ItemCountCondition.new("Echo Drops", 1, ">=")}), "Self", L{"Items"}, false))
+        end
+    end
+end
+
+function Migration_Fork_EchoDrops1:getDescription()
+    return 'Add Echo Drops (off) to Ailments.'
+end
+
 return {
     Migration_v1 = Migration_v1,
     Migration_v2 = Migration_v2,
@@ -1458,5 +1513,6 @@ return {
     Migration_v39 = Migration_v39,
     Migration_v40 = Migration_v40,
     Migration_v41 = Migration_v41,
+    Migration_Fork_EchoDrops1 = Migration_Fork_EchoDrops1,
 }
 

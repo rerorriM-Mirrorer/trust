@@ -50,6 +50,7 @@ function MigrationManager.new(trustSettings, addonSettings, weaponSkillSettings)
         M.Migration_v39.new(),
         M.Migration_v40.new(),
         M.Migration_v41.new(),
+        M.Migration_Fork_EchoDrops1.new(), -- Fork (Silence1)
         UpdateDefaultGambits.new(),
     }
     return self
