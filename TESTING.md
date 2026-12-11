@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-11 (America/Chicago), rendertrace save
+
+Branch `test/combat-page` (Move1 4ffde97 + this). installed_base: ec1b25b (Test19). Package Test21 = files changed since ec1b25b (Move1 + this; supersedes Test20, which was not installed).
+
+**Live (A, Test19).** `//trust menu rendertrace save` failed: "not enough memory". Reloading Trust crashed Cioara again with no Windows Application Error entry; Myrr and Clairvaux reloaded fine.
+
+**What changed (Verified).** `cylibs/ui/diagnostics/menu_trace.lua` save writes header + events in SaveChunk (200) line chunks with a collectgarbage first, instead of one string of up to 30000 lines; write errors are reported. `save` keeps recording, `off` stops and saves. Messages name `//trust menu rendertrace`. `_addon.build` = 'Test21 (Move1, trace save)'.
+
+**Checks.** check_syntax PASS; menu_trace_test 24; new menu_trace_save_test (1005 events, 12 writes); full suite 72 pass / 11 fail, same 11 files.
+
+**Pending.** Trace capture; Move1 checklist. Cioara reload crash: Unknown cause; A will try XIris effects off before reloading.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Movement edges + Move Priority
 
 ### Move1

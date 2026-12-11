@@ -771,3 +771,7 @@ Choosing **Combat** in a job's settings now opens one page right away: Auto Enga
 ### December 11, 2026 - Movement: body edges and Move Priority (Move1)
 
 The **Movement** menu has two new rows at the bottom. **Measure from body edges** (on) now covers Follow Distance, Mirror Distance and Combat Distance, so each is the gap between bodies rather than between centres; Path, Retreat and Fan Out slots still use centres. **Move Priority** (Low / Normal / High, default Normal) decides where combat positioning moves (Auto, Mirror, Flank) wait in Trust's queue: High puts them ahead of ordinary queued actions, Low lets everything else go first. Nothing that is already running gets interrupted. `//trust version` and the load message now show the test package (e.g. Test20).
+
+### December 11, 2026 - Menu trace save fix
+
+`//trust menu rendertrace save` (and `off`, which also saves) now writes the trace in small pieces instead of building it all in memory first, which failed with "not enough memory" on long captures.
