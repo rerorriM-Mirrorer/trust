@@ -41,6 +41,16 @@ function BloodPactWard:get_default_conditions()
     if self:get_mp_cost() > 0 then
         conditions:append(MinManaPointsCondition.new(self:get_mp_cost()))
     end
+    -- Fork (Silence1, A 2026-12-11): the ward may need to summon its avatar (a spell), and
+    -- the sequence releases the current avatar first. While silenced, only use the ward
+    -- when its avatar is already out.
+    local avatar = self:get_avatar_name()
+    if avatar then
+        conditions:append(ConditionalCondition.new(L{
+            NotCondition.new(L{ HasBuffsCondition.new(L{ 'silence' }, 1) }),
+            HasPetCondition.new(L{ avatar }),
+        }, Condition.LogicalOperator.Or))
+    end
     return conditions
 end
 

@@ -227,7 +227,9 @@ end
 -- @treturn list List of conditions
 function Spell:get_default_conditions()
     local conditions = L{
-        NotCondition.new(L{ HasBuffsCondition.new(L{'sleep', 'petrification', 'charm', 'terror', 'mute', 'Invisible', 'stun' }, 1)}),
+        -- Fork (Silence1, A 2026-12-11): 'silence' added; Trust used to keep queueing spells
+        -- while silenced (e.g. self-Silena that went off after someone else cured it).
+        NotCondition.new(L{ HasBuffsCondition.new(L{'sleep', 'petrification', 'charm', 'terror', 'mute', 'silence', 'Invisible', 'stun' }, 1)}),
         IsStandingCondition.new(0.3, ">="),
         NotCondition.new(L{ StatusCondition.new('Event') }),
     }

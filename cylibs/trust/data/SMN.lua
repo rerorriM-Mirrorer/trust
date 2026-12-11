@@ -102,6 +102,12 @@ function SummonerTrust:check_avatar()
 		return
 	end
 
+	-- Fork (Silence1): summoning is a spell, so while silenced leave the pet alone
+	-- (releasing now would leave no avatar until silence wears off).
+	if self:is_silenced() then
+		return
+	end
+
 	if state.AutoAvatarMode.value == 'Release' then
 		if self.avatar then
 			local actions = L{
@@ -188,6 +194,12 @@ function SummonerTrust:get_inactive_buffs()
 end
 
 -------
+-- Fork (Silence1): true while this character is silenced (no summons, no siphon).
+function SummonerTrust:is_silenced()
+	return buff_util.is_buff_active(buff_util.buff_id('silence'))
+end
+
+-------
 -- Fork (Siphon1): true while a siphon this Trust started is queued or running.
 -- Forgets a siphon the queue dropped without running (no completion after 60 s).
 function SummonerTrust:is_siphoning()
@@ -205,6 +217,10 @@ end
 -- @tparam boolean manual started by //trust siphon (reported even when it can't start)
 -- @treturn boolean, string
 function SummonerTrust:start_siphon(manual)
+	-- Fork (Silence1): the spirit summon is a spell.
+	if self:is_silenced() then
+		return false, 'Silenced: Elemental Siphon needs a spirit summon.'
+	end
 	if self:is_siphoning() then
 		return false, 'Elemental Siphon is already running ('..self.siphon_action:stage_name()..').'
 	end
