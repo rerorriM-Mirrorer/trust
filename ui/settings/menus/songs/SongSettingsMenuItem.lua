@@ -32,8 +32,10 @@ end
 function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSettings, songSetName, trust)
     -- Fork (Bard1, A 2026-12-11): the page saves when you leave it (menu save-on-exit,
     -- on by default), so Confirm only appears when save-on-exit is off.
+    -- Order (A 2026-12-11): Pianissimo, Marcato, Clear.
     local buttons = L{
         ButtonItem.default('Pianissimo'),
+        ButtonItem.default('Marcato'),
         ButtonItem.default('Clear')
     }
     if not MenuPreferences.get('save_on_exit') then

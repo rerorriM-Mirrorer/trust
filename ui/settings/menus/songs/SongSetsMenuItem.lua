@@ -155,6 +155,11 @@ function SongSetsMenuItem.new(trustSettings, trustSettingsMode, trustModeSetting
         end
         self.followCursor = true
 
+        -- Fork (Bard2, A 2026-12-11): the cursor starts in the list (on the current set),
+        -- not on the Create button, both when opening Songs and when coming back to it.
+        songListEditor.focusOnOpen = true
+        songListEditor.focusOnReturn = true
+
         self.songListEditor = songListEditor
 
         return songListEditor

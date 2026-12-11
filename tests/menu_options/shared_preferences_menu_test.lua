@@ -75,7 +75,8 @@ for _,scope in ipairs({true,false})do
  local m=Job.new({}, {role_with_type=function()return{}end},'SMN',{}, {}, {})
  assert(not m.childMenuItems.Config)
  for _,button in ipairs(m.buttonItems)do assert(button~='Config')end
- assert(m.childMenuItems.Actions and not m.childMenuItems.Modes and m.contentViewConstructor,'job Pulling opens on its modes page')
+ -- Page2: no modes on the job's Pulling (they're on main-menu Pulling).
+ assert(m.childMenuItems.Actions and not m.childMenuItems.Modes and not m.contentViewConstructor)
  for _,button in ipairs(m.buttonItems)do assert(button~='Modes')end
  m:reloadSettings();assert(not m.childMenuItems.Config)
 end

@@ -787,3 +787,7 @@ Trust no longer tries spells while silenced. On Summoner it also leaves the avat
 **Following** and **Pulling** now open one page each, like Combat, with their modes at the bottom. Following: Follow Distance, Fan Out, Pause for Spells and Abilities, then Follow and Auto Zone. Main-menu Pulling: the shared Detection distance and Delay between pulls, then this character's pulling modes; Targets, Target IDs, Exclusions and the rest stay as buttons. A job's own Pulling opens on its pulling modes. Changes save when you leave the page.
 
 The **Conditions** list now lays out its rows to fill its box. New menu pictures wait one frame after their picture is set before they show, to stop the white flash when a menu opens; `//trust menu flashfix off` turns that off for the session.
+
+### December 11, 2026 - Songs cursor, Confirm opens Edit, job Pulling straight to Actions (Menus2)
+
+**Songs** now always puts the cursor on your current song set, both when you open it and when you come back from a set. The song editor's buttons are Pianissimo, Marcato, Clear. In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull Actions), **Confirm on an entry opens its Edit screen**; the Edit button is still there for now. A job's own **Pulling** (with shared pulling on) now opens straight into its pull Actions list; the pulling modes are on the main menu's Pulling page.

@@ -22,6 +22,9 @@ local GambitConditionSettingsMenuItem = require('ui/settings/menus/gambits/Gambi
 local GambitSettingsMenuItem = setmetatable({}, {__index = MenuItem })
 GambitSettingsMenuItem.__index = GambitSettingsMenuItem
 
+-- Enter / controller Confirm (DIK 28) on an entry opens its Edit screen (Edit1).
+GambitSettingsMenuItem.ConfirmKey = 28
+
 function GambitSettingsMenuItem:onGambitChanged()
     return self.gambitChanged
 end
@@ -124,7 +127,7 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
         end
     end
 
-    self.contentViewConstructor = function(_, infoView, _)
+    self.contentViewConstructor = function(_, infoView, showMenu)
         local currentGambits = self:getSettings().Gambits
         
         local configItem = self.editorConfig:getConfigItem(currentGambits)
@@ -147,6 +150,29 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
         end))
 
         self.gambitSettingsEditor = gambitSettingsEditor
+
+        -- Fork (Edit1, A 2026-12-11): Confirm on an entry opens its Edit screen, in every
+        -- gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull
+        -- Actions...). The Edit button stays for now. Lists without an Edit screen, or
+        -- with nothing under the cursor, keep the old Confirm behaviour.
+        local baseKeyboardEvent = gambitSettingsEditor.onKeyboardEvent
+        gambitSettingsEditor.onKeyboardEvent = function(view, key, pressed, flags, blocked)
+            if pressed and not blocked and key == GambitSettingsMenuItem.ConfirmKey and showMenu
+                    and (not view.isVisible or view:isVisible()) then
+                local cursor = view:getDelegate():getCursorIndexPath()
+                if cursor then updateCurrentGambit(cursor) end
+                local editItem = self:getChildMenuItem("Edit")
+                if editItem and self.selectedGambit then
+                    local enabled = true
+                    if type(editItem) == 'table' and editItem.isEnabled then enabled = editItem:isEnabled() end
+                    if enabled then
+                        showMenu(editItem)
+                        return true
+                    end
+                end
+            end
+            return baseKeyboardEvent(view, key, pressed, flags, blocked)
+        end
 
         -- NOTE: needed for self:showMenu(self) in order to call updateCurrentGambit
         if currentGambits:length() > 0 then

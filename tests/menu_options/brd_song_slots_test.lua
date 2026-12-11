@@ -152,6 +152,7 @@ local shown
 local list=listMenu.contentViewConstructor(nil,nil,function(item)shown=item end)
 assert(cursor.row==2 and listMenu.editSetMenuItem.songSetName=='Travel')
 assert(state.SongSet.value=='Travel' and quietSets==0,'opening the list changed the set')
+assert(list.focusOnOpen==true and list.focusOnReturn==true,'Bard2: the list takes the cursor on open and on return')
 -- Fork (Bard1): moving the cursor makes that set current (quietly) and checks it.
 lastList.delegate:setCursorIndexPath({section=1,row=1})
 assert(state.SongSet.value=='Default' and quietSets==1 and listMenu.editSetMenuItem.songSetName=='Default')

@@ -426,6 +426,12 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
         local actions = childMenuItems.Pulling:getChildMenuItem("Actions")
         if actions then
             actions:enableDirectAdd('Enemy')
+            -- Fork (Page2, A 2026-12-11): with shared pulling on, the job's Pulling holds
+            -- only Actions, so it opens straight into the pull Actions list. Targets,
+            -- exclusions, distance and the pulling modes are in the main menu's Pulling.
+            if require('settings/shared_preferences').enabled() then
+                childMenuItems.Pulling = actions
+            end
         end
     end
 

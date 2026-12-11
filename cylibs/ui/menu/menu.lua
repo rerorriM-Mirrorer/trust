@@ -147,8 +147,10 @@ function Menu:showMenu(menuItem)
     end
 
     self:requestFocus()
-    if opening then
+    local returningView = not opening and self.contentViewStack:getCurrentView()
+    if opening or (returningView and returningView.focusOnReturn) then
         local view = self.contentViewStack:getCurrentView()
+        -- focusOnReturn (Bard2): a list that also takes the cursor when you come back to it.
         if view and view.focusOnOpen and view:getDelegate():getCursorIndexPath() then
             view:requestFocus()
         else

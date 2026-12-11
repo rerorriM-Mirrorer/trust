@@ -59,10 +59,11 @@ hud.getMenuItemForRole=function(_,role,ws,wsm,trust,jobName,view,owner,mode)
     pullingOwner={owner,mode,jobName};return node(nil,{Actions=node()})
 end
 local bardPulling=hud:getSettingsMenuItem(job,{},env.state.MainTrustSettingsMode,nil,nil,{},'BRD').children.Pulling
-assert(bardPulling.children.Actions.directAdd.target=='Enemy')
+-- Page2: with shared pulling on, job Pulling is the Actions list itself.
+assert(bardPulling.directAdd.target=='Enemy' and not bardPulling.children.Actions)
 assert(pullingOwner[1]==env.sub_trust_settings and pullingOwner[2]==env.state.SubTrustSettingsMode and pullingOwner[3]=='WHM')
 local whmPulling=hud:getSettingsMenuItem(job,{},env.state.MainTrustSettingsMode,nil,nil,{},'WHM').children.Pulling
-assert(whmPulling.children.Actions.directAdd.target=='Enemy')
+assert(whmPulling.directAdd.target=='Enemy')
 env.player.trust.sub_job.role_with_type=function()return nil end
 local calls={}
 hud.mainMenuItem=node()
