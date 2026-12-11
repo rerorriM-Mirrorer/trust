@@ -1,3 +1,17 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Queue1 crash fix (Test30)
+
+Branch `test/menu-batch`. STACK: ... -> @1a95724 (Test28) -> @713451b (List4 + Move3 + Queue1, Test29) -> this fix commit. installed_base: 713451b (Test29, installed per A 2026-12-11 13:56). Package Test30 = files changed since 713451b.
+
+**Live (A, Test29).** `collection_view_data_source.lua:273 attempt to index field '?' (a nil value)` when starting/Acting Trust.
+
+**Cause (Verified by host test).** QueueWidget:refresh asked `dataSource:itemAtIndexPath(1, row)` to choose add vs update; on the first draw the data source has no section 1, and itemAtIndexPath indexes `sections[1].items` unguarded. The queue's start/queued events redraw, so Start/Act hit it.
+
+**Fix.** refresh decides add vs update from its own `self.lines` count; no itemAtIndexPath call. queue_widget_test's fake data source now throws like the real one (fails on 713451b, passes on the fix). `_addon.build` 'Test30 (Queue1 fix)'.
+
+**Checks.** check_syntax PASS (2 files). Full host suite 82 pass / 11 fail, same 11 files.
+
+**Pending.** Test29 checklist (unchanged), now on Test30.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), List4 + Move3 + Queue1 (Test29)
 
 Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> @dd01fb6 (Menus2, Test27) -> @1a95724 (List3/Edit2 + Move2, Test28) -> 963fb46 (List4) -> 2d27eb1 (Move3) -> 7bc8a3a (Queue1) + this docs commit. installed_base: 1a95724 (Test28, installed per A 2026-12-11 13:39). Package Test29 = files changed since 1a95724.

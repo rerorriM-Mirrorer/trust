@@ -21,7 +21,8 @@ package.loaded['cylibs/util/timers/timer'].scheduledTimer = function()
 end
 local rows, ops = {}, {}
 local dataSource = {
-    itemAtIndexPath = function(_, p) return rows[p.row] end,
+    -- Like the real data source: indexing before any row exists throws (Test29 crash).
+    itemAtIndexPath = function(_, p) assert(next(rows), 'no section yet'); return rows[p.row] end,
     addItem = function(_, item, p) rows[p.row] = item; ops[#ops + 1] = 'add'..p.row end,
     updateItem = function(_, item, p) rows[p.row] = item; ops[#ops + 1] = 'update'..p.row end,
     removeItem = function(_, p) rows[p.row] = nil; ops[#ops + 1] = 'remove'..p.row end,

@@ -104,7 +104,10 @@ function QueueWidget:refresh(force)
         if self.lines[row] ~= line then
             changed = true
             local item = TextItem.new(line, styleFor(line))
-            if dataSource:itemAtIndexPath(IndexPath.new(1, row)) then
+            -- Test29 crash fix: ask our own row list, not the data source. Its
+            -- itemAtIndexPath indexes a section that doesn't exist yet on the first draw
+            -- (collection_view_data_source.lua:273).
+            if row <= #self.lines then
                 dataSource:updateItem(item, IndexPath.new(1, row))
             else
                 dataSource:addItem(item, IndexPath.new(1, row))

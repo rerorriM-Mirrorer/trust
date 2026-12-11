@@ -805,3 +805,5 @@ In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pul
 **Movement** has a **Movement** button at the top of its column. Following opens in place under the same column; the Movement button brings the Movement options back.
 
 New **Queue** window: what Trust is doing on this character right now, the next few actions in the order they'll run, why nothing new is starting (**Holding**: off, parked, you are moving, your action, chain step, Act waiting for a fight, silenced), and what just ended (**Last**: done, failed, or skipped). It only reads the queue; it changes nothing. Drag its title to move it (saved per character). `//trust queue` prints the same in chat; `//trust queue off` / `on` hides or shows the window (saved, on by default); `//trust queue next <0-8>` sets how many waiting actions it lists (default 3).
+
+Test30: fixed an error (`collection_view_data_source.lua:273`) the new Queue window raised on its first draw when Trust started or entered Act.
