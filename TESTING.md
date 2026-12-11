@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Dummy1
+
+Branch `test/combat-page`. installed_base: b332ade (Test24, A 2026-12-11). Package Test25 = files changed since b332ade.
+
+**Live (A, Test24).** List1 works (toggle stays, move scrolls). `//lua u trust` + `//lua l trust` on Cioara works (XIris off via `//xiris off`). Dummy songs still revert: Clear All -> Confirm prints "Your choices have been updated.", Esc -> old three shown. Save trace (data/logs/menu-save-Myrr.log): the Songs editor is "explicit save required" (no save on exit); one "applying explicit" at picker Confirm with two settings writes; no write from the picker's own save.
+
+**What changed (Verified).** SongSettingsMenuItem: Dummy Songs picker confirm -> writeDummySongs(picked): validates against the set's songs, writes SongSettings.DummySongs, mirrors the page copy, records trace stage `dummy-songs-write`, saves. The page's onConfigChanged writer no longer writes DummySongs. Build label Test25.
+
+**Checks.** check_syntax PASS; brd_song_slots_test updated (picker write, conflicting dummy refused, stale page copy not written back); full suite 74 pass / 11 fail, same 11 files.
+
+**Inferred.** Why the old picker save didn't write is not pinned down; the new path doesn't depend on it.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), List1
 
 Branch `test/combat-page`. installed_base: 6b75928 (Test23, A 2026-12-11). Package Test24 = files changed since 6b75928.
