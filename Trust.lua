@@ -3,7 +3,7 @@ _addon.commands = {'Trust','trust'}
 _addon.name = 'Trust'
 _addon.version = '17.7.3'
 -- Fork: package label, bumped with every test package (A 2026-12-11). Shown by //trust version.
-_addon.build = 'Test20 (Move1)'
+_addon.build = 'Test21 (Move1, trace save)'
 _addon.release_notes = ""
 _addon.release_url = "https://github.com/cyritegamestudios/trust/releases"
 _addon.start_time = os.time()
