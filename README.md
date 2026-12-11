@@ -763,3 +763,7 @@ The main menu has **Skillchains** (above Pulling; in the Full layout right after
 ### December 10, 2026 - Ward Wait (Ward1)
 
 Summoner's Auto Avatar Mode no longer stands aside for every missing Blood Pact: Ward in your Buffs list. It now waits only for a missing ward that can actually be used right now (Blood Pact: Ward ready, enough MP, its avatar learned), and only for **Ward Wait** seconds (Summoning menu, default 15 s; 0 s never waits). After that, or when the ward lands, your Auto Avatar Mode avatar is summoned as usual.
+
+### December 11, 2026 - Combat page (Combat1)
+
+Choosing **Combat** in a job's settings now opens one page right away: Auto Engage Mode, Combat Positioning Mode (the old Combat Mode), Combat Distance, Mirror Distance and Engage Distance. Changes save when you leave the page; **Reset** sets the distances back to 0, 0.5 and 30 yalms (modes stay). "Measure from body edges" is no longer in the menu and is on (Auto and Flank combat distance; following and Mirror still measure centre to centre). New profiles start with Combat Distance 0.

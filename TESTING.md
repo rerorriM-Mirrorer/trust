@@ -1,3 +1,17 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Combat page
+
+### Combat1
+
+Branch `test/combat-page` (from `test/ward-wait` 98b74c3, docs-only after bc7c016). STACK: ... -> test/party-chain@f3ac879 -> test/ward-wait@98b74c3 -> test/combat-page (this). installed_base: bc7c016 (Test18, Ward1 Live). Package contains files changed since bc7c016.
+
+**Why.** A 2026-12-11: Combat should open the combined Config + Modes page immediately: Auto Engage Mode, Combat Positioning Mode (renamed), Combat Distance (0 default), Mirror Distance, Engage Distance (30 default); remove Measure from body edges from the menu and keep it on; question whether Confirm/Save are still needed. Next in line: movement priority setting on this page.
+
+**What changed (Verified).** `ui/settings/menus/CombatModeSettingsMenuItem.lua` rewritten: the Combat item's own content is a ConfigEditor over a view table (AutoEngageMode, CombatMode pickers; Distance 0-30, MirrorDistance 0.2-10, EngageDistance 5-30 sliders) with an owner whose save calls handle_set for changed modes and writes changed distances into CombatSettings (trustSettings:saveSettings). Buttons: Reset (distances 0 / 0.5 / 30, modes unchanged); Confirm only when menu save_on_exit is off (default on, so leaving saves). Row help in the info bar. `combat_mode.lua`: EdgeDistance on unless saved false; CombatMode description 'Combat Positioning Mode'. `settings/default/*.lua` (24 jobs): Combat Distance 2 -> 0 for new profiles. EdgeDistance never applied to following or Mirror (Verified: only combat_mode reads it).
+
+**Checks.** check_syntax (lupa lua51) PASS; new `tests/menu_options/combat_page_test.lua` 9 checks (row order, label, only changed modes set, distances saved once, no-op save, Reset, Confirm only without save-on-exit). Full host suite 70 pass / 11 fail, same 11 files.
+
+**Live.** None. **Pending.** Combat1 checklist; then movement priority. **Inferred:** ConfigEditor save-on-exit applies to this owner (it qualifies by having an owner and only picker/slider items).
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Ward1 Live
 
 Branch `test/ward-wait` (bc7c016, Trust-17.7.3-Test18). **Live** 2026-12-11, A: "It's been working pretty well! ... Avatar summoned more regularly." installed_base is now bc7c016 (A's word). A reported 2026-12-10 that reloading Trust crashed Cioara's client twice (suspects XIris); cause Unknown, Event Viewer faulting module requested; workaround: restart the client instead of `//lua reload Trust`. Next: combat positioning review.
