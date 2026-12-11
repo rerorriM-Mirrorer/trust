@@ -1,3 +1,7 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Ward1 Live
+
+Branch `test/ward-wait` (bc7c016, Trust-17.7.3-Test18). **Live** 2026-12-11, A: "It's been working pretty well! ... Avatar summoned more regularly." installed_base is now bc7c016 (A's word). A reported 2026-12-10 that reloading Trust crashed Cioara's client twice (suspects XIris); cause Unknown, Event Viewer faulting module requested; workaround: restart the client instead of `//lua reload Trust`. Next: combat positioning review.
+
 ## Current Development Status — 2026-12-10 (America/Chicago), Ward Wait
 
 ### Ward1
