@@ -171,6 +171,8 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
                     self.returnRow = cursor and cursor.row
                     -- The cursor starts on Add, not wherever it was left last visit.
                     target:setMenuIndex(nil)
+                    -- List4: and on this entry's first condition, not one left from another entry.
+                    target.returnRow = nil
                     showMenu(target)
                     return true
                 end

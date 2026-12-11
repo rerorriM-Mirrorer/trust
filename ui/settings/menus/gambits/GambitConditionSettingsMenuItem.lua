@@ -13,6 +13,9 @@ local TextStyle = require('cylibs/ui/style/text_style')
 local GambitConditionSettingsMenuItem = setmetatable({}, {__index = MenuItem })
 GambitConditionSettingsMenuItem.__index = GambitConditionSettingsMenuItem
 
+-- Enter / controller Confirm (DIK 28) on a listed condition opens its edit screen (List4).
+GambitConditionSettingsMenuItem.ConfirmKey = 28
+
 function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enabled, conditionTypeFilter)
     conditionTypeFilter = conditionTypeFilter or function(_)
         return true
@@ -22,7 +25,7 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
         ButtonItem.default('Add', 18),
         ButtonItem.default('Remove', 18),
         ButtonItem.default('Invert', 18),
-        ButtonItem.default('Edit', 18),
+        -- Fork (List4, A 2026-12-11): no Edit button; Confirm on a condition edits it.
     }, {}, nil, "Conditions", "Edit conditions.", true, enabled), GambitConditionSettingsMenuItem)
 
     self.trustSettings = trustSettings
@@ -36,7 +39,7 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
 
     self.dispose_bag = DisposeBag.new()
 
-    self.contentViewConstructor = function(_, infoView)
+    self.contentViewConstructor = function(_, infoView, showMenu)
         self.conditionPickerItems = L(self.editableConditionClasses:keyset()):filter(function(c)
             local conditionClass = self:getFileForCondition(c)
             return L(self.targetTypes:intersection(conditionClass.valid_targets())):length() > 0
@@ -56,8 +59,7 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
         end)
 
         -- Fork (Edit2, A 2026-12-11): opened from a gambit list, the box carries an
-        -- "Ability -> Target" label and the cursor starts on Add (the list doesn't take
-        -- focus on open; Left still moves into it).
+        -- "Ability -> Target" label. (List4: the cursor now starts in the list.)
         local boxTitle = self.boxTitle and self.boxTitle() or nil
         local editConditionsView
         if boxTitle then
@@ -84,6 +86,45 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
         editConditionsView:layoutIfNeeded()
 
         self.editConditionsView = editConditionsView
+
+        -- Fork (List4, A 2026-12-11): the cursor starts on the first condition (Test28
+        -- left it nowhere, so Edit had no condition to work on). Coming back from a
+        -- condition's edit screen lands on that condition again. An empty list leaves
+        -- the cursor on Add. Menu:showMenu and the Escape path read these flags.
+        if conditions:length() > 0 then
+            local row = self.returnRow
+            self.returnRow = nil
+            if not row or row < 1 or row > conditions:length() then row = 1 end
+            editConditionsView:getDelegate():setCursorIndexPath(IndexPath.new(1, row))
+            if row > 1 and editConditionsView.scrollRowIntoView then
+                editConditionsView:scrollRowIntoView(row)
+            end
+            editConditionsView.focusOnOpen = true
+            editConditionsView.focusOnReturn = true
+        end
+
+        -- Fork (List4): Confirm on a condition opens its edit screen (the Edit button is
+        -- gone). A condition Trust made, or one with nothing to set, says why instead.
+        local baseKeyboardEvent = editConditionsView.onKeyboardEvent
+        editConditionsView.onKeyboardEvent = function(view, key, pressed, flags, blocked)
+            if pressed and not blocked and key == GambitConditionSettingsMenuItem.ConfirmKey and showMenu
+                    and (not view.isVisible or view:isVisible()) then
+                local cursor = view:getDelegate():getCursorIndexPath()
+                if cursor and self:getConditions()[cursor.row] then
+                    local editItem = self.editConditionMenuItem
+                    local enabled, reason = editItem:isEnabled()
+                    if enabled then
+                        self.returnRow = cursor.row
+                        showMenu(editItem)
+                    else
+                        addon_system_message(reason or "This condition can't be edited.")
+                    end
+                    return true
+                end
+            end
+            return baseKeyboardEvent(view, key, pressed, flags, blocked)
+        end
+
         if self.addedConditionRow then
             local indexPath = IndexPath.new(1, self.addedConditionRow)
             self.addedConditionRow = nil
@@ -112,7 +153,8 @@ end
 function GambitConditionSettingsMenuItem:reloadSettings(parentMenuItem)
     self:setChildMenuItem("Add", self:getAddConditionMenuItem(parentMenuItem))
     self:setChildMenuItem("Remove", self:getRemoveConditionMenuItem())
-    self:setChildMenuItem("Edit", self:getEditConditionMenuItem())
+    -- Fork (List4): the edit screen is reached by Confirm on a condition, not a button.
+    self.editConditionMenuItem = self:getEditConditionMenuItem()
     self:setChildMenuItem("Invert", self:getInvertConditionMenuItem())
 end
 
@@ -185,8 +227,23 @@ function GambitConditionSettingsMenuItem:getEditConditionMenuItem()
         conditionConfigEditor.focusOnOpen = true
         return conditionConfigEditor
     end, "Conditions", "Edit the selected condition.", false, function()
-        local selectedCondition = self:getSelectedCondition():getCondition()
-        return selectedCondition and selectedCondition:get_config_items():length() > 0 and selectedCondition:is_editable()
+        -- Fork (List4): say why a condition can't be edited.
+        local selected = self:getSelectedCondition()
+        local selectedCondition = selected and selected:getCondition()
+        if not selectedCondition then
+            return false, "No condition selected."
+        end
+        if not selectedCondition:is_editable() then
+            return false, "Trust sets this condition for this list; it can't be edited."
+        end
+        local inner = selectedCondition
+        if inner.__type == NotCondition.__type and inner.conditions then
+            inner = inner.conditions[1]
+        end
+        if inner:get_config_items():length() == 0 then
+            return false, "This condition has no settings to edit. Invert or Remove still work."
+        end
+        return true
     end)
     return editConditionMenuItem
 end
@@ -219,7 +276,8 @@ end
 
 function GambitConditionSettingsMenuItem:getInvertConditionMenuItem()
     local invertConditionMenuItem = MenuItem.new(L{}, L{}, function(menuArgs, _)
-        local selectedCondition = self:getSelectedCondition():getCondition()
+        local selected = self:getSelectedCondition()
+        local selectedCondition = selected and selected:getCondition()
         if selectedCondition then
             local editedCondition
             if selectedCondition.__type == NotCondition.__type then
@@ -248,6 +306,7 @@ function GambitConditionSettingsMenuItem:getInvertConditionMenuItem()
 end
 
 function GambitConditionSettingsMenuItem:getSelectedCondition()
+    if not self.editConditionsView then return nil end
     local cursorIndexPath = self.editConditionsView:getDelegate():getCursorIndexPath()
     if cursorIndexPath then
         return self:getConditions()[cursorIndexPath.row]
