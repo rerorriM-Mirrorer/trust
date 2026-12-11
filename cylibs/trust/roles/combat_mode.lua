@@ -20,7 +20,7 @@ state.AutoFaceMobMode:set_description('Away', "Automatically face away from the 
 
 -- Fork: 'Flank' added. CombatMode is the positioning choice (Auto, Mirror, Flank are
 -- mutually exclusive ways to stand), so Flank lives here rather than as a separate toggle.
-state.CombatMode = M{['description'] = 'Combat Mode', 'Off', 'Auto', 'Mirror', 'Flank'}
+state.CombatMode = M{['description'] = 'Combat Positioning Mode', 'Off', 'Auto', 'Mirror', 'Flank'}
 state.CombatMode:set_description('Auto', "Maintain a specified distance from the target.")
 state.CombatMode:set_description('Mirror', "Mirror the position of the party member you are assisting.")
 state.CombatMode:set_description('Flank', "Stand opposite the ally the target is auto-attacking (the tank, if one has Auto Tank Mode on), at the combat distance. Acts like Auto until then, and while the target is attacking you or your Auto Tank Mode is on.")
@@ -129,7 +129,8 @@ function CombatMode:set_combat_settings(combat_settings)
 
     -- Fork: the band is checked per target so "Measure from body edges" can add the
     -- target's and this character's sizes (see cylibs/util/combat_distance.lua).
-    self.edge_distance = combat_settings.EdgeDistance == true
+    -- Fork (Combat1): on unless a profile saved it off; the toggle left the menu (A 2026-12-11).
+    self.edge_distance = combat_settings.EdgeDistance ~= false
     local function combat_distance_now() return self.distance end
     local function edge_now() return self.edge_distance end
     local distance_condition = GambitCondition.new(CombatDistanceCondition.new(combat_distance_now, edge_now), GambitTarget.TargetType.Enemy)
