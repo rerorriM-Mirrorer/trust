@@ -18,10 +18,13 @@ CombatDistanceCondition.__class = "CombatDistanceCondition"
 -------
 -- @tparam function get_distance Returns the configured Combat Distance
 -- @tparam function get_edge Returns true to measure from body edges
-function CombatDistanceCondition.new(get_distance, get_edge)
+-- @tparam boolean beyond_only (Move1) Satisfied only when farther than the distance
+--   (Mirror: catch up to the assist target, never back away)
+function CombatDistanceCondition.new(get_distance, get_edge, beyond_only)
     local self = setmetatable(Condition.new(), CombatDistanceCondition)
     self.get_distance = get_distance
     self.get_edge = get_edge or function() return false end
+    self.beyond_only = beyond_only
     return self
 end
 
@@ -32,6 +35,9 @@ function CombatDistanceCondition:is_satisfied(target_index)
     end
     local distance = self.get_distance()
     local effective = combat_distance.effective(distance, target, self.get_edge())
+    if self.beyond_only then
+        return math.sqrt(target.distance) > effective
+    end
     return combat_distance.out_of_band(math.sqrt(target.distance), distance, effective)
 end
 
@@ -41,7 +47,7 @@ function CombatDistanceCondition:tostring()
 end
 
 function CombatDistanceCondition.valid_targets()
-    return S{ Condition.TargetType.Enemy }
+    return S{ Condition.TargetType.Enemy, Condition.TargetType.Ally }
 end
 
 function CombatDistanceCondition:serialize()

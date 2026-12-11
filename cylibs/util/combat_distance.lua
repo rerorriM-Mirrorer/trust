@@ -3,8 +3,8 @@
 -- original behaviour) or from body edges (Combat Config "Measure from body edges").
 -- Edge to edge adds both model sizes (Windower's model_size, a rough body radius) to
 -- the configured Distance, so the same setting leaves the same gap on a crab and on a
--- dragon. Used by Auto and Flank, which compare and run on centre distances; Mirror
--- (distance from the assist target) is unchanged.
+-- dragon. Used by Auto and Flank, which compare and run on centre distances, and
+-- (Move1, A 2026-12-11) by Mirror and following too.
 -- @class module
 -- @name combat_distance
 

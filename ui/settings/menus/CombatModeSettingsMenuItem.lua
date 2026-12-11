@@ -4,7 +4,7 @@
 -- Config / Modes pair: Auto Engage Mode, Combat Positioning Mode, Combat Distance,
 -- Mirror Distance, Engage Distance. Changes save when you leave the page (menu
 -- save-on-exit, on by default); Confirm only appears when save-on-exit is off.
--- "Measure from body edges" left the menu and is on unless a profile saved it off.
+-- "Measure from body edges" and Move Priority live in the Movement menu (Move1).
 local ButtonItem = require('cylibs/ui/collection_view/items/button_item')
 local ConfigEditor = require('ui/settings/editors/config/ConfigEditor')
 local ConfigItem = require('ui/settings/editors/config/ConfigItem')
@@ -25,8 +25,8 @@ local DISTANCES = { 'Distance', 'MirrorDistance', 'EngageDistance' }
 local ROW_HELP = {
     "Auto Engage Mode: when to engage on your own.",
     "Combat Positioning Mode: Auto keeps Combat Distance from the enemy; Mirror stays near the party member you assist; Flank goes opposite whoever the enemy is attacking.",
-    "Distance from the enemy (body edge to body edge) when engaged and positioning is Auto or Flank.",
-    "Distance from the party member you assist when positioning is Mirror.",
+    "Distance from the enemy when engaged and positioning is Auto or Flank (body edge to body edge unless that is off in Movement).",
+    "Distance from the party member you assist when positioning is Mirror (body edge to body edge unless that is off in Movement).",
     "Farthest enemy to engage when Auto Engage Mode is Always.",
 }
 

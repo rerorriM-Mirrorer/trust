@@ -39,7 +39,7 @@ for _,name in ipairs({'check_distance','follow_formation_goal'})do
 end
 local self=setmetatable({action_queue={is_enabled=true},state_var={value='Always'},fan_out=true,formation=Formation.new(),
  maxfollowdistance=35,walk_action_queue=queue,get_follow_target=function()return target end,
- get_distance=function()return 1 end,is_valid_target=function()return true end,
+ get_distance=function()return 1 end,get_reach=function()return 1 end,is_valid_target=function()return true end,
  get_party=function()return{get_party_member_ids=function()return ids end}end},{__index=methods})
 self:check_distance();assert(dest.formation and created==1 and tags==1)
 target.get_position=function()return{11,0,0}end

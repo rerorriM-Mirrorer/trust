@@ -116,23 +116,25 @@ function CombatMode:set_combat_settings(combat_settings)
     self.distance = combat_settings.Distance
     self.mirror_distance = combat_settings.MirrorDistance
 
+    -- Fork (Move1, A 2026-12-11): "Measure from body edges" is one Movement menu setting
+    -- for following, Mirror and combat distance (cylibs/movement/movement_settings.lua),
+    -- read live. The profile's old EdgeDistance key is no longer used.
+    local movement_settings = require('cylibs/movement/movement_settings')
+    local function combat_distance_now() return self.distance end
+    local function mirror_distance_now() return self.mirror_distance end
+    local function edge_now() return movement_settings.edges() end
+
     local gambit_settings = {
         Gambits = L{
             Gambit.new(GambitTarget.TargetType.Ally, L{
                 GambitCondition.new(ModeCondition.new('CombatMode', 'Mirror'), GambitTarget.TargetType.Self),
                 GambitCondition.new(IsAssistTargetCondition.new(), GambitTarget.TargetType.Ally),
                 GambitCondition.new(StatusCondition.new('Engaged'), GambitTarget.TargetType.Ally),
-                GambitCondition.new(DistanceCondition.new(self.mirror_distance, Condition.Operator.GreaterThan), GambitTarget.TargetType.Ally),
-            }, RunTo.new(self.mirror_distance), GambitTarget.TargetType.Enemy),
+                GambitCondition.new(CombatDistanceCondition.new(mirror_distance_now, edge_now, true), GambitTarget.TargetType.Ally),
+            }, RunTo.new(self.mirror_distance, nil, nil, edge_now), GambitTarget.TargetType.Enemy),
         }
     }
 
-    -- Fork: the band is checked per target so "Measure from body edges" can add the
-    -- target's and this character's sizes (see cylibs/util/combat_distance.lua).
-    -- Fork (Combat1): on unless a profile saved it off; the toggle left the menu (A 2026-12-11).
-    self.edge_distance = combat_settings.EdgeDistance ~= false
-    local function combat_distance_now() return self.distance end
-    local function edge_now() return self.edge_distance end
     local distance_condition = GambitCondition.new(CombatDistanceCondition.new(combat_distance_now, edge_now), GambitTarget.TargetType.Enemy)
     gambit_settings.Gambits:append(
         Gambit.new(GambitTarget.TargetType.Enemy, L{
@@ -193,6 +195,11 @@ function CombatMode:get_default_conditions(gambit)
         end
         return condition
     end)
+end
+
+-- Fork (Move1): Move Priority from the Movement menu (Low / Normal / High), read live.
+function CombatMode:get_priority()
+    return require('cylibs/movement/movement_settings').priority()
 end
 
 function CombatMode:get_cooldown()

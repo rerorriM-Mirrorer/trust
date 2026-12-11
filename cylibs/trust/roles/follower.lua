@@ -243,8 +243,9 @@ function Follower:check_distance()
         -- before reverting to the ordinary leader/path destination.
         local current=self.walk_action_queue.current_action
         if current and current.formation then current:cancel() end
-        if distance < self.maxfollowdistance and (unrestricted_height or deltaZ < 6) and (deltaZ > 1 or distance > self:get_distance()) then
-            local action=RunToLocation.new(x, y, z, self:get_distance())
+        local reach=self:get_reach(follow_target)
+        if distance < self.maxfollowdistance and (unrestricted_height or deltaZ < 6) and (deltaZ > 1 or distance > reach) then
+            local action=RunToLocation.new(x, y, z, reach)
             action.follow_while_stopped=self.state_var.value=='Always'
             local kind=self.state_var.value=='Path' and 'paths' or 'following'
             local key=kind..':'..tostring(follow_target)..':'..tostring(follow_target.current_index or '')
@@ -307,6 +308,17 @@ function Follower:get_distance()
     else
         return self.distance
     end
+end
+
+-- Fork (Move1, A 2026-12-11): Follow Distance between bodies when the Movement menu's
+-- "Measure from body edges" is on. Path and Retreat stay centre to centre (points on
+-- the ground / come right back); Fan Out slots are positions, not bodies.
+function Follower:get_reach(follow_target)
+    local distance=self:get_distance()
+    if self.action_queue.control_state=='Retreat' or state.AutoFollowMode.value=='Path' then return distance end
+    if not require('cylibs/movement/movement_settings').edges() then return distance end
+    local mob=follow_target and follow_target.get_mob and follow_target:get_mob()
+    return require('cylibs/util/combat_distance').effective(distance,mob,true)
 end
 
 function Follower:get_conditions()
