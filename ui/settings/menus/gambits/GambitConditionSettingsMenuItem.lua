@@ -58,6 +58,14 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
         editConditionsView:setShouldRequestFocus(conditions:length() > 0)
         editConditionsView:setAllowsCursorSelection(true)
 
+        -- Fork (List2, A 2026-12-11: "the Conditions list doesn't fill its box"): lay the
+        -- list out once now that it has its full size, as the Gambits and Song Sets lists
+        -- do. ScrollView decides which rows are clipped from the row positions of the
+        -- previous layout, so without this pass rows below the first layout's height
+        -- stayed hidden until the list was scrolled.
+        editConditionsView:setNeedsLayout()
+        editConditionsView:layoutIfNeeded()
+
         self.editConditionsView = editConditionsView
         if self.addedConditionRow then
             local indexPath = IndexPath.new(1, self.addedConditionRow)
