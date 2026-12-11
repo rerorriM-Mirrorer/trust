@@ -10,6 +10,8 @@ Branch `test/combat-page`. installed_base: b332ade (Test24, A 2026-12-11). Packa
 
 **Inferred.** Why the old picker save didn't write is not pinned down; the new path doesn't depend on it.
 
+**Live (A 2026-12-11 03:23, Test25).** Clear All -> Confirm -> leave -> reopen: cleared. Picking 1-3 dummy songs saves, and the picks survive unload/load. Trace shows `dummy-songs-write songs=none` + one settings write. Next (A): the Songs page should save without an explicit Confirm (Bard menu batch).
+
 ## Current Development Status — 2026-12-11 (America/Chicago), List1
 
 Branch `test/combat-page`. installed_base: 6b75928 (Test23, A 2026-12-11). Package Test24 = files changed since 6b75928.
