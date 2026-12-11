@@ -388,7 +388,8 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
     end
 
     if trust:role_with_type("singer") then
-        menuItems:append(ButtonItem.default('Songs', 18))
+        -- Fork (Bard1, A 2026-12-11): Songs is the first entry of the Bard menu.
+        menuItems:insert(1, ButtonItem.default('Songs', 18))
         childMenuItems.Songs = self:getMenuItemForRole(trust:role_with_type("singer"), weaponSkillSettings, weaponSkillSettingsMode, trust, jobNameShort, viewSize, trustSettings, trustSettingsMode, trustModeSettings)
     end
 

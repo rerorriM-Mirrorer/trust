@@ -7,6 +7,7 @@ local FFXIFastPickerView = require('ui/themes/ffxi/FFXIFastPickerView')
 local FFXIPickerView = require('ui/themes/ffxi/FFXIFastPickerView')
 local IndexPath = require('cylibs/ui/collection_view/index_path')
 local MenuItem = require('cylibs/ui/menu/menu_item')
+local MenuPreferences = require('cylibs/ui/menu/menu_preferences')
 local MultiPickerConfigItem = require('ui/settings/editors/config/MultiPickerConfigItem')
 local PickerConfigItem = require('ui/settings/editors/config/PickerConfigItem')
 local SongListView = require('ui/views/SongListView')
@@ -15,13 +16,31 @@ local SongValidator = require('cylibs/entity/jobs/bard/song_validator')
 local SongSettingsMenuItem = setmetatable({}, {__index = MenuItem })
 SongSettingsMenuItem.__index = SongSettingsMenuItem
 
+-- Fork (Bard1, A 2026-12-11): rows are Song 1-5 first, then Dummy Songs at the bottom.
+-- Before, Dummy Songs was row 1 and every song row was shifted down by one.
+SongSettingsMenuItem.NumSongSlots = 5
+SongSettingsMenuItem.DummySection = 6
+
+-- Song slot (1-5) for a row of the editor, or nil for the Dummy Songs row.
+function SongSettingsMenuItem.slotForSection(section)
+    if section and section >= 1 and section <= SongSettingsMenuItem.NumSongSlots then
+        return section
+    end
+    return nil
+end
+
 function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSettings, songSetName, trust)
-    local self = setmetatable(MenuItem.new(L{
-        ButtonItem.localized('Confirm', i18n.translate('Button_Confirm')),
+    -- Fork (Bard1, A 2026-12-11): the page saves when you leave it (menu save-on-exit,
+    -- on by default), so Confirm only appears when save-on-exit is off.
+    local buttons = L{
         ButtonItem.default('Pianissimo'),
         ButtonItem.default('Clear')
-    }, {},
-    nil, "Songs - "..songSetName, "Edit songs in this set."), SongSettingsMenuItem)
+    }
+    if not MenuPreferences.get('save_on_exit') then
+        buttons:insert(1, ButtonItem.localized('Confirm', i18n.translate('Button_Confirm')))
+    end
+    local self = setmetatable(MenuItem.new(buttons, {},
+    nil, "Songs - "..songSetName, "Edit songs in this set. Changes save when you leave."), SongSettingsMenuItem)
 
     self.songSetName = songSetName
     self.selectedSongIndex = 1
@@ -70,32 +89,41 @@ function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSet
         local songChoices = L{'None'} + allSongs
 
         local configItems = L{
-            dummySongsConfigItem,
             PickerConfigItem.new('Song1', songSettings.Song1, songChoices, nil, getDescription(1, songs[1])),
             PickerConfigItem.new('Song2', songSettings.Song2, songChoices, nil, getDescription(2, songs[2])),
             PickerConfigItem.new('Song3', songSettings.Song3, songChoices, nil, getDescription(3, songs[3])),
             PickerConfigItem.new('Song4', songSettings.Song4, songChoices, nil, getDescription(4, songs[4])),
             PickerConfigItem.new('Song5', songSettings.Song5, songChoices, nil, getDescription(5, songs[5])),
+            dummySongsConfigItem,
         }
 
         local songConfigEditor = ConfigEditor.new(self.trustSettings, songSettings, configItems, infoView, function(newSettings)
             local newSongNames = L{}
-            for key, songName in pairs(newSettings) do
-                if key ~= 'DummySongs' then
-                    newSongNames:append(songName)
-                end
+            for i = 1, SongSettingsMenuItem.NumSongSlots do
+                newSongNames:append(newSettings['Song'..i] or 'None')
             end
-            local is_valid, error_message = trust:get_job():validate_songs(newSongNames, newSettings['DummySongs']:map(function(song) return song:get_name() end))
+            -- Fork (Bard1): check against the saved dummy list. The Dummy Songs picker
+            -- writes that list itself (Dummy1), so the page copy can be older.
+            local storedDummySongs = T(trustSettings:getSettings())[trustSettingsMode.value].SongSettings.DummySongs
+            local dummyNames = L(SongSlots.active(storedDummySongs)):map(function(song) return SongSlots.name(song) end)
+            local is_valid, error_message = trust:get_job():validate_songs(newSongNames, dummyNames)
             return is_valid, error_message
         end, showMenu, nil, "Songs - "..editedSetName)
         songConfigEditor:setTitle("Songs - "..editedSetName, songConfigEditor:getSize().width)
         songConfigEditor:setShouldRequestFocus(true)
+        -- Fork (Bard1, A 2026-12-11): save when leaving instead of "explicit save required".
+        -- Song picks already save as you make them (saveChoice below) and dummy songs save
+        -- from their own picker, so leaving only re-applies the same song list once.
+        if songConfigEditor.setSaveOnExit then
+            songConfigEditor:setSaveOnExit(true, function() end)
+        end
 
         self.disposeBag:add(songConfigEditor:getDelegate():didMoveCursorToItemAtIndexPath():addAction(function(indexPath)
             self.selectedSongIndex = indexPath.section
             local song
-            if self.selectedSongIndex > 1 then
-                song = songs[self.selectedSongIndex - 1]
+            local slot = SongSettingsMenuItem.slotForSection(self.selectedSongIndex)
+            if slot then
+                song = songs[slot]
             else
                 song = dummySongs[1]
             end
@@ -218,7 +246,7 @@ function SongSettingsMenuItem:getJobsMenuItem()
     }, {}, function(_, _)
         local songs = T(self.trustSettings:getSettings())[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].Songs
 
-        local configItem = MultiPickerConfigItem.new("Jobs", songs[self.selectedSongIndex-1]:get_job_names(), job_util.all_jobs(), function(jobNameShort)
+        local configItem = MultiPickerConfigItem.new("Jobs", songs[SongSettingsMenuItem.slotForSection(self.selectedSongIndex)]:get_job_names(), job_util.all_jobs(), function(jobNameShort)
             return i18n.resource('jobs', 'ens', jobNameShort)
         end)
 
@@ -226,7 +254,7 @@ function SongSettingsMenuItem:getJobsMenuItem()
 
         self.disposeBag:add(jobsPickerView:on_pick_items():addAction(function(_, newJobNames)
             if newJobNames:length() > 0 then
-                local song = songs[self.selectedSongIndex-1]
+                local song = songs[SongSettingsMenuItem.slotForSection(self.selectedSongIndex)]
 
                 local jobNames = song:get_job_names()
                 jobNames:clear()
@@ -246,7 +274,8 @@ function SongSettingsMenuItem:getJobsMenuItem()
     end, "Songs", "Choose jobs to maintain this song on.")
 
     editJobsMenuItem.enabled = function()
-        return self.selectedSongIndex > 1 and type(self.trustSettings:getSettings()[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].Songs[self.selectedSongIndex-1]) == 'table'
+        local slot = SongSettingsMenuItem.slotForSection(self.selectedSongIndex)
+        return slot ~= nil and type(self.trustSettings:getSettings()[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].Songs[slot]) == 'table'
     end
 
     return editJobsMenuItem
@@ -399,11 +428,12 @@ end
 function SongSettingsMenuItem:getMarcatoMenuItem()
     return MenuItem.action(function(menu)
         local songs = T(self.trustSettings:getSettings())[self.trustSettingsMode.value].SongSettings.SongSets[self.songSetName].Songs
-        if self.selectedSongIndex > 1 and type(songs[self.selectedSongIndex - 1]) == 'table' then
+        local slot = SongSettingsMenuItem.slotForSection(self.selectedSongIndex)
+        if slot and type(songs[slot]) == 'table' then
             for song in songs:it() do
                 if type(song) == 'table' then song:set_job_abilities(L{}) end
             end
-            songs[self.selectedSongIndex - 1]:set_job_abilities(L{ "Marcato" })
+            songs[slot]:set_job_abilities(L{ "Marcato" })
 
             self.trustSettings:saveSettings(true)
 
@@ -414,17 +444,17 @@ end
 
 function SongSettingsMenuItem:getClearSongMenuItem()
     return MenuItem.action(function(menu)
-        local index = self.selectedSongIndex - 1
-        if index < 1 or index > 5 or not self.songEditor then return end
+        local index = SongSettingsMenuItem.slotForSection(self.selectedSongIndex)
+        if not index or not self.songEditor then return end
         local draft = self.songEditor:readDraft()
         draft['Song'..index] = 'None'
         local valid, message = self.songEditor.validator(draft)
         if not valid then addon_system_error(message);return end
         self.songEditor:onConfigChanged():trigger(draft)
-        self.reopenSongIndex = index + 1
+        self.reopenSongIndex = index
         menu:showMenu(self)
     end, "Songs", "Clear only the selected song slot.", false, function()
-        return self.selectedSongIndex > 1 and self.selectedSongIndex <= 6
+        return SongSettingsMenuItem.slotForSection(self.selectedSongIndex) ~= nil
     end)
 end
 

@@ -11,6 +11,7 @@ function methods:filter(f) local r=L{};for _,v in ipairs(self) do if f(v) then r
 function methods:contains(v) for _,x in ipairs(self) do if x==v then return true end end;return false end
 function methods:clear() for k in pairs(self) do self[k]=nil end end
 function methods:sort() table.sort(self);return self end
+function methods:insert(i,v) table.insert(self,i,v) end
 function S(t) local r=L{};for _,v in ipairs(t) do if not r:contains(v) then r:append(v) end end;return r end
 T=function(t)return t end
 local function event()return {callbacks={},addAction=function(self,f)self.callbacks[#self.callbacks+1]=f;return f end,trigger=function(self,...)for _,f in ipairs(self.callbacks)do f(...)end end} end
@@ -41,6 +42,8 @@ package.loaded['ui/settings/editors/config/MultiPickerConfigItem']=dofile('ui/se
 package.loaded['cylibs/ui/menu/menu_item'].new=function(_,_,_,title)return{titleText=title}end
 package.loaded['cylibs/ui/collection_view/items/button_item']={localized=function()end,default=function()end}
 package.loaded['cylibs/events/dispose_bag'].new=function()return{add=function()end}end
+local saveOnExitPref=true
+package.loaded['cylibs/ui/menu/menu_preferences'].get=function(key)assert(key=='save_on_exit');return saveOnExitPref end
 package.loaded['cylibs/entity/jobs/bard/song_validator'].new=function()return{}end
 local Config={}
 function Config.new(_,settings,items,_,validator)
@@ -53,6 +56,7 @@ function Config.new(_,settings,items,_,validator)
  function e:getSize()return{width=400}end
  function e:setTitle(title)self.title=title end
  function e:readDraft()return self.configSettings end
+ function e:setSaveOnExit(enabled,writer)self.saveOnExit=enabled;self.exitWriter=writer end
  return e
 end
 package.loaded['ui/settings/editors/config/ConfigEditor']=Config
@@ -72,8 +76,12 @@ assert(menu.titleText=='Songs - Travel')
 local editor=menu.contentViewConstructor(nil,{setDescription=function()end},function()end)
 assert(editor.title=='Songs - Travel')
 assert(editor.configSettings.Song2=='None' and editor.configSettings.Song5=="Army's Paeon II")
-assert(editor.items[1]:getNumItemsRequired().minNumItems==0)
-editor.configSettings.DummySongs:clear();editor.items[1]:getOnConfirm()(L{})
+-- Fork (Bard1): Song 1-5 first, Dummy Songs last; the page saves on exit.
+assert(editor.items[1]:getKey()=='Song1' and editor.items[5]:getKey()=='Song5' and editor.items[6]:getKey()=='DummySongs')
+assert(editor.saveOnExit==true and type(editor.exitWriter)=='function')
+assert(Menu.slotForSection(1)==1 and Menu.slotForSection(5)==5 and Menu.slotForSection(6)==nil)
+assert(editor.items[6]:getNumItemsRequired().minNumItems==0)
+editor.configSettings.DummySongs:clear();editor.items[6]:getOnConfirm()(L{})
 assert(saved==1 and root.Default.SongSettings.DummySongs:length()==0)
 editor.configSettings.Song4='Valor Minuet';editor.configSettings.Song3='None'
 menu:setSongSetName('Default') -- an older editor must retain its own save target
@@ -85,21 +93,27 @@ local reopened=menu.contentViewConstructor(nil,{setDescription=function()end},fu
 assert(reopened.configSettings.Song4=='Valor Minuet' and reopened.configSettings.Song3=='None')
 assert(reopened.configSettings.DummySongs:length()==0)
 -- Fork (Dummy1): the picker writes dummy songs itself; later page saves keep them.
-assert(not pcall(reopened.items[1]:getOnConfirm(),L{song('Valor Minuet')})) -- same buff as a real song: refused with an error
+assert(not pcall(reopened.items[6]:getOnConfirm(),L{song('Valor Minuet')})) -- same buff as a real song: refused with an error
 assert(root.Default.SongSettings.DummySongs:length()==0)
-reopened.items[1]:getOnConfirm()(L{song("Scop's Operetta")})
+reopened.items[6]:getOnConfirm()(L{song("Scop's Operetta")})
 assert(root.Default.SongSettings.DummySongs:length()==1 and root.Default.SongSettings.DummySongs[1]:get_name()=="Scop's Operetta")
 reopened.configSettings.DummySongs=L{song('Stale Song')} -- a stale page copy must not be written back
 reopened.configSettings.Song4='None';reopened:onConfigItemChanged():trigger()
 assert(root.Default.SongSettings.DummySongs:length()==1 and root.Default.SongSettings.DummySongs[1]:get_name()=="Scop's Operetta",'page save rewrote dummy songs')
+-- The page checks songs against the saved dummy list, not its stale copy.
+local okValid=reopened.validator({Song1='None',Song2='None',Song3='None',Song4='None',Song5='None',DummySongs=L{song('Valor Minuet')}})
+assert(okValid,'stale page dummy copy was used for validation')
+assert(not reopened.validator({Song1="Scop's Operetta",Song2='None',Song3='None',Song4='None',Song5='None',DummySongs=L{}}),'saved dummy conflict not caught')
+-- Confirm only when save-on-exit is off.
+saveOnExitPref=false;local confirmMenu=Menu.new(owner,{value='Default'},{},'Travel',trust);saveOnExitPref=true
 -- Clear touches just the selected slot and never restores factory songs.
 package.loaded['cylibs/ui/menu/menu_item'].action=function(callback,_,_,_,enabled)return{callback=callback,enabled=enabled}end
-menu.selectedSongIndex=2
+menu.selectedSongIndex=1 -- row 1 is Song 1 now
 local clear=menu:getClearSongMenuItem();assert(clear.enabled())
 clear.callback({showMenu=function(_,target)assert(target==menu)end})
 assert(sets.Travel.Songs[1]=='None' and Slots.name(sets.Travel.Songs[5])=="Army's Paeon II")
 assert(Slots.name(sets.Default.Songs[1])=='Other Minuet')
-menu.selectedSongIndex=1;assert(not clear.enabled())
+menu.selectedSongIndex=6;assert(not clear.enabled()) -- the Dummy Songs row
 -- Song-set list opens at the active set and points Edit at the same set.
 local setsPath='ui/settings/menus/songs/SongSetsMenuItem.lua';stubs(setsPath)
 T=function(t)return setmetatable({}, {__index=function(_,key)
@@ -116,20 +130,40 @@ package.loaded['cylibs/ui/collection_view/index_path'].new=function(section,row)
 local cursor
 package.loaded['ui/themes/ffxi/FFXIPickerView'].withConfig=function(config)
  local moved,selected=event(),event()
+ local checked={}
  local delegate={didMoveCursorToItemAtIndexPath=function()return moved end,didSelectItemAtIndexPath=function()return selected end,
- setCursorIndexPath=function(_,index)cursor=index;moved:trigger(index)end}
+ setCursorIndexPath=function(_,index)cursor=index;moved:trigger(index)end,
+ getSelectedIndexPaths=function()return checked end,
+ selectItemAtIndexPath=function(_,index)checked={index};selected:trigger(index)end}
+ lastList={delegate=delegate}
  return {setAllowsCursorSelection=function()end,setNeedsLayout=function()end,layoutIfNeeded=function()end,
+ onKeyboardEvent=function()return 'base' end,
  getDelegate=function()return delegate end,getDataSource=function()return{itemAtIndexPath=function(_,index)
   local name=config:getAllValues()[index.row];return{getText=function()return name end}
  end}end}
 end
-state={SongSet={value='Travel'}}
+local quietSets=0
+state={SongSet={value='Travel',set=function(self,v,quiet)self.value=v;if quiet then quietSets=quietSets+1 end end}}
+local warnings=0
+addon_system_error=function()warnings=warnings+1 end
 local SetsMenu=dofile(setsPath);SetsMenu.reloadSettings=function()end
 local listMenu=SetsMenu.new(owner,{value='Default'},{},trust)
-listMenu.contentViewConstructor()
+local shown
+local list=listMenu.contentViewConstructor(nil,nil,function(item)shown=item end)
 assert(cursor.row==2 and listMenu.editSetMenuItem.songSetName=='Travel')
-listMenu.selectedSetName:setValue('Default')
-listMenu.contentViewConstructor()
+assert(state.SongSet.value=='Travel' and quietSets==0,'opening the list changed the set')
+-- Fork (Bard1): moving the cursor makes that set current (quietly) and checks it.
+lastList.delegate:setCursorIndexPath({section=1,row=1})
+assert(state.SongSet.value=='Default' and quietSets==1 and listMenu.editSetMenuItem.songSetName=='Default')
+assert(shown==nil,'moving the cursor opened the editor')
+lastList.delegate:setCursorIndexPath({section=1,row=2})
+assert(state.SongSet.value=='Travel' and warnings==1,'sing-loop warning should show once per visit')
+-- Confirm (Enter) on the row opens that set's editor; other keys reach the picker.
+assert(list:onKeyboardEvent(28,true,0,false)==true and shown==listMenu.editSetMenuItem and shown.songSetName=='Travel')
+assert(list:onKeyboardEvent(200,true,0,false)=='base')
+-- Reopening lands on whatever set is current.
+state.SongSet.value='Default'
+listMenu.contentViewConstructor(nil,nil,function()end)
 assert(cursor.row==1 and listMenu.editSetMenuItem.songSetName=='Default')
 -- Actual singer builder: compact slots before assigning capacity gates.
 local singerPath='cylibs/trust/roles/singer.lua';stubs(singerPath)
