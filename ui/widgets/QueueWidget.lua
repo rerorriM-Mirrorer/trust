@@ -1,0 +1,150 @@
+---------------------------
+-- Fork (Queue1, A 2026-12-11): a small window that shows Trust's action queue on this
+-- character: what is running now, what runs next, why nothing new is starting
+-- (Holding), and what just ended (Last: done / failed / skipped).
+--
+-- Read-only. Words come from cylibs/actions/queue_view_model.lua; this file only draws
+-- them. Drag the title to move it (saved per character, like the other widgets).
+-- On/off: //trust queue [on|off] (saved, default on). Rows: //trust queue next <n>.
+-- @class module
+-- @name QueueWidget
+
+local CollectionViewDataSource = require('cylibs/ui/collection_view/collection_view_data_source')
+local Color = require('cylibs/ui/views/color')
+local IndexPath = require('cylibs/ui/collection_view/index_path')
+local Padding = require('cylibs/ui/style/padding')
+local QueueViewModel = require('cylibs/actions/queue_view_model')
+local TextCollectionViewCell = require('cylibs/ui/collection_view/cells/text_collection_view_cell')
+local TextItem = require('cylibs/ui/collection_view/items/text_item')
+local TextStyle = require('cylibs/ui/style/text_style')
+local Timer = require('cylibs/util/timers/timer')
+local VerticalFlowLayout = require('cylibs/ui/collection_view/layouts/vertical_flow_layout')
+local Widget = require('ui/widgets/Widget')
+
+local QueueWidget = setmetatable({}, {__index = Widget })
+QueueWidget.__index = QueueWidget
+
+-- Tunables (E6)
+QueueWidget.RefreshSeconds = 0.25   -- s between redraw checks (rows redraw only when text changes)
+QueueWidget.RowHeight = 14          -- px per row
+QueueWidget.MaxChars = 34           -- longer rows are cut with ".." so they stay inside the box
+QueueWidget.Width = 180             -- px
+
+local function style(color)
+    return TextStyle.new(Color.clear, Color.clear, "Arial", 8, color, Color.lightGrey,
+        0, 0, Color.clear, false, Color.yellow, false)
+end
+QueueWidget.Text = style(Color.white)
+QueueWidget.HoldText = style(Color.yellow)
+QueueWidget.DimText = style(Color.lightGrey)
+
+local function cut(line)
+    if #line > QueueWidget.MaxChars then
+        return line:sub(1, QueueWidget.MaxChars - 2)..'..'
+    end
+    return line
+end
+
+local function styleFor(line)
+    if line:find('^Holding:') then return QueueWidget.HoldText end
+    if line:find('^Last:') or line:find('^  %+') then return QueueWidget.DimText end
+    return QueueWidget.Text
+end
+
+function QueueWidget.new(frame, actionQueue, enabled)
+    local dataSource = CollectionViewDataSource.new(function(item, _)
+        local cell = TextCollectionViewCell.new(item)
+        cell:setItemSize(QueueWidget.RowHeight)
+        cell:setUserInteractionEnabled(false)
+        return cell
+    end)
+
+    local self = setmetatable(Widget.new(frame, "Queue", dataSource,
+        VerticalFlowLayout.new(0, Padding.new(6, 4, 0, 0), 0), 40, true), QueueWidget)
+
+    -- Clicking the title would toggle a Full/Compact state this widget doesn't have.
+    self.disableTitleModeToggle = true
+    self.actionQueue = actionQueue
+    self.enabled = enabled ~= false
+    self.lines = {}
+
+    self.refreshTimer = Timer.scheduledTimer(QueueWidget.RefreshSeconds)
+    self:getDisposeBag():addAny(L{ self.refreshTimer })
+    self:getDisposeBag():add(self.refreshTimer:onTimeChange():addAction(function()
+        self:refresh()
+    end), self.refreshTimer:onTimeChange())
+
+    -- Redraw at once when the queue changes, not only on the next tick.
+    for event in L{ actionQueue:on_action_start(), actionQueue:on_action_end(), actionQueue:on_action_queued() }:it() do
+        self:getDisposeBag():add(event:addAction(function()
+            self:refresh()
+        end), event)
+    end
+
+    self:refresh(true)
+    self.refreshTimer:start()
+
+    return self
+end
+
+-- Draws the current queue. Rows are only touched when their text changed.
+function QueueWidget:refresh(force)
+    if not self.enabled or self.destroyed then
+        return
+    end
+    local snapshot = QueueViewModel.snapshot(self.actionQueue)
+    local lines = {}
+    for i, line in ipairs(QueueViewModel.lines(snapshot)) do
+        lines[i] = cut(line)
+    end
+
+    local dataSource = self:getDataSource()
+    local changed = force or #lines ~= #self.lines
+    for row, line in ipairs(lines) do
+        if self.lines[row] ~= line then
+            changed = true
+            local item = TextItem.new(line, styleFor(line))
+            if dataSource:itemAtIndexPath(IndexPath.new(1, row)) then
+                dataSource:updateItem(item, IndexPath.new(1, row))
+            else
+                dataSource:addItem(item, IndexPath.new(1, row))
+            end
+        end
+    end
+    for row = #self.lines, #lines + 1, -1 do
+        dataSource:removeItem(IndexPath.new(1, row))
+    end
+    self.lines = lines
+
+    if changed then
+        self:setNeedsLayout()
+        self:layoutIfNeeded()
+    end
+end
+
+---
+-- On/off from //trust queue. Off hides the window and stops its timer.
+--
+function QueueWidget:setEnabled(enabled)
+    self.enabled = enabled and true or false
+    Widget.setVisible(self, self.enabled)
+    if self.enabled then
+        if not self.refreshTimer:isRunning() then self.refreshTimer:start() end
+        self:refresh(true)
+    elseif self.refreshTimer:isRunning() then
+        self.refreshTimer:cancel()
+    end
+    self:setNeedsLayout()
+    self:layoutIfNeeded()
+end
+
+function QueueWidget:isEnabled()
+    return self.enabled
+end
+
+-- WidgetManager shows every widget it adds; an Off queue window stays hidden.
+function QueueWidget:setVisible(visible)
+    Widget.setVisible(self, visible and self.enabled)
+end
+
+return QueueWidget

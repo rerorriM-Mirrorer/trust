@@ -44,6 +44,15 @@ function TrustWidgets:init()
     partyStatusWidget:setCompactHost(trustStatusWidget)
     targetWidget:setCompactHost(trustStatusWidget)
 
+    -- Fork (Queue1, A 2026-12-11): Trust's action queue on this character (read-only).
+    -- //trust queue [on|off|status|next <n>]; first shown above the Trust widget.
+    local widgetSettings = addon_settings and addon_settings:getSettings().widgets or {}
+    local QueueViewModel = require('cylibs/actions/queue_view_model')
+    QueueViewModel.MaxNext = tonumber(widgetSettings.queue_next) or QueueViewModel.MaxNext
+    local QueueWidget = require('ui/widgets/QueueWidget')
+    local queueWidget = QueueWidget.new(Frame.new(40, 250, QueueWidget.Width, 60), self.actionQueue, widgetSettings.queue ~= false)
+    self.widgetManager:addWidget(queueWidget, "queue")
+
     for widget in self.widgetManager:getAllWidgets():it() do
         self:addSubview(widget)
     end

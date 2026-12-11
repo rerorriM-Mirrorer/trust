@@ -55,6 +55,7 @@ function GeneralTrustCommands.new(trust, action_queue, addon_enabled, trust_mode
     self:add_command('fanall', self.handle_fan_all, 'Set Fan Out on all receiving clients: //trust fanall [on|off]')
     self:add_command('combat', self.handle_combat, 'Show or set combat positioning: //trust combat [auto|mirror|off]')
     self:add_command('widget', self.handle_widget, 'Widgets: // trust widget [full|compact|toggle] [all|trust|party|target] | left|right | look [stop|pause|act|start|off] [acting] | fade <ms> | song <x> <y>')
+    self:add_command('queue', self.handle_queue, 'Queue window: what Trust is doing, next and why it waits: //trust queue [on|off|status|next <n>]')
     self:add_command('autohide', self.handle_autohide, 'Hide all widgets when idle: // trust autohide [on|off|engaged|seconds]')
     self:add_command('engagewith', self.handle_engagewith, 'Engage together with the next action: // trust engagewith [on|off|status]')
     self:add_command('manual', self.handle_manual, 'Your own actions go first: // trust manual [on|off|hold seconds|status]')
@@ -396,6 +397,50 @@ function GeneralTrustCommands:handle_autohide(_, value, ...)
         return false, 'Usage: //trust autohide [on|off|engaged|<seconds>]'
     end
     return autohide:command(value)
+end
+
+-- Fork (Queue1, A 2026-12-11): // trust queue [on|off|status|next <n>]
+-- Bare command or status prints the queue in chat; on/off shows or hides the Queue
+-- window (saved); next sets how many waiting actions it lists (saved, 0-8).
+function GeneralTrustCommands:handle_queue(_, option, value, ...)
+    local usage = 'Usage: //trust queue [on|off|status|next <0-8>]'
+    if select('#', ...) > 0 then return false, usage end
+    option = option and tostring(option):lower() or 'status'
+    local QueueViewModel = require('cylibs/actions/queue_view_model')
+    local widget = windower.trust and windower.trust.ui and windower.trust.ui.get_widget
+        and windower.trust.ui.get_widget('queue')
+    local widgetSettings = addon_settings:getSettings().widgets
+    if option == 'status' then
+        if value ~= nil then return false, usage end
+        for line in L(QueueViewModel.lines(QueueViewModel.snapshot(self.action_queue))):it() do
+            addon_system_message('Queue | '..line)
+        end
+        addon_system_message('Queue | window '..((widget and widget:isEnabled()) and 'on' or 'off')
+            ..', listing '..QueueViewModel.MaxNext..' next')
+        return true
+    elseif option == 'on' or option == 'off' then
+        if value ~= nil then return false, usage end
+        local enabled = option == 'on'
+        if widget then widget:setEnabled(enabled) end
+        if widgetSettings.queue ~= enabled then
+            widgetSettings.queue = enabled
+            local success, message = addon_settings:saveSettings(true)
+            if success == false then return false, message or 'Unable to save widget settings.' end
+        end
+        return true, 'Queue window '..option
+    elseif option == 'next' then
+        local count = tonumber(value)
+        if not count or count < 0 or count > 8 or count ~= math.floor(count) then return false, usage end
+        QueueViewModel.MaxNext = count
+        if widget then widget:refresh(true) end
+        if widgetSettings.queue_next ~= count then
+            widgetSettings.queue_next = count
+            local success, message = addon_settings:saveSettings(true)
+            if success == false then return false, message or 'Unable to save widget settings.' end
+        end
+        return true, 'Queue window lists '..count..' next'
+    end
+    return false, usage
 end
 
 -- // trust menuperf [on|off]

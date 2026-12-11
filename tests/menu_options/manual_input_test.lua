@@ -90,5 +90,9 @@ queue.is_enabled=false
 check(queue:push_manual(act('x',true))==nil and destroyed['x'],'disabled queue drops it')
 queue.hold_until=nil;queue:hold(1);local h=queue.hold_until;queue:hold(0.1)
 check(queue.hold_until==h,'a shorter hold never shortens a longer one')
+-- Queue1: the hold carries its reason for the Queue widget; a shorter hold keeps the longer one's.
+queue.hold_until=nil;queue:hold(1,'your action');queue:hold(0.1,'chain step')
+check(queue.hold_reason=='your action','longer hold keeps its reason')
+queue:hold(5,'chain step');check(queue.hold_reason=='chain step','a longer hold brings its reason')
 
 print('manual_input_test: '..checks..' checks passed')

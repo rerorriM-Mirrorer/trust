@@ -39,7 +39,8 @@ default.movement = {policy='Send',quiet=true,feedback=false,enabled=true,assist_
 -- autohide: hide every Trust widget after `autohide_seconds` without player input.
 -- autohide_mode (Off/On/Show When Engaged) is written by the Layout menu and the
 -- command; when it's missing, `autohide` decides (On/Off).
-default.widgets = {hide_pet=true,hide_bard=true,autohide=false,autohide_seconds=5}
+-- queue / queue_next (Queue1): the Queue window on/off and how many waiting actions it lists.
+default.widgets = {hide_pet=true,hide_bard=true,autohide=false,autohide_seconds=5,queue=true,queue_next=3}
 default.flags = {}
 default.flags.show_death_warning = true
 default.flags.check_files = true
@@ -180,7 +181,7 @@ function TrustAddonSettings:loadSettings()
     -- A: settings files saved before autohide existed gain its defaults without
     -- disturbing any other widget preference.
     settings.widgets = settings.widgets or {}
-    for _, key in ipairs({'autohide','autohide_seconds'}) do
+    for _, key in ipairs({'autohide','autohide_seconds','queue','queue_next'}) do
         if settings.widgets[key] == nil then settings.widgets[key] = default.widgets[key] end
     end
     -- A: Arc1 (2026-11-30): older files gain the smooth-arc recovery keys.

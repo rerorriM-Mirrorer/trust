@@ -191,6 +191,8 @@ function ActionQueue:perform_next_action()
 
 		self.current_action:on_action_complete():addAction(function(a, success) self:handle_action_completed(a, success) end)
 		self.current_action:set_start_time(os.time())
+		-- Fork (Queue1): sub-second start for the Queue widget's "Now (2s)".
+		self.current_action.queue_started_at = os.clock()
 		-- Fork (EngageWith1): e.g. engage together with this action.
 		if self.before_perform then
 			local ok, err = pcall(self.before_perform, self.current_action)
@@ -199,13 +201,26 @@ function ActionQueue:perform_next_action()
 		self.current_action:perform()
 	else
 		if next_action ~= nil then
+			-- Fork (Queue1): the Queue widget shows what was dropped here (target gone,
+			-- out of range, not ready...): before Queue1 this left no trace at all.
+			self:record_outcome(next_action, 'skipped')
 			next_action:destroy()
 		end
 		self:perform_next_action()
 	end
 end
 
+-- Fork (Queue1): remembers the last action that ended, for the Queue widget's Last row.
+-- The label is taken now, while the action can still describe itself.
+function ActionQueue:record_outcome(action, result)
+	local ok, label = pcall(function()
+		return require('cylibs/actions/queue_view_model').label(action)
+	end)
+	self.last_outcome = { label = ok and label or 'Action', result = result, at = os.clock() }
+end
+
 function ActionQueue:handle_action_completed(a, success)
+	self:record_outcome(a, success and 'done' or 'failed')
 	self:on_action_end():trigger(a, success)
 
 	self.current_action:destroy()
@@ -286,10 +301,12 @@ function ActionQueue:evict_lower_than(action)
 end
 
 -- Fork (Manual1): Trust holds its next action until `seconds` from now.
-function ActionQueue:hold(seconds)
+-- Queue1: `reason` (e.g. 'your action', 'chain step') is shown by the Queue widget.
+function ActionQueue:hold(seconds, reason)
 	local hold_until = os.clock() + (seconds or 0)
 	if hold_until > (self.hold_until or 0) then
 		self.hold_until = hold_until
+		self.hold_reason = reason
 	end
 end
 
