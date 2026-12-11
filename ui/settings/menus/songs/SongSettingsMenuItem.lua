@@ -121,10 +121,9 @@ function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSet
                     songs[i] = newSongName == 'None' and 'None' or Spell.new(newSongName, abilities, job_util.all_jobs())
                 end
             end
-            local dummySongs = trustSettings:getSettings()[trustSettingsMode.value].SongSettings.DummySongs
-            local newDummySongs = L{} + newSettings.DummySongs
-            dummySongs:clear()
-            for song in newDummySongs:it() do dummySongs:append(song) end
+            -- Fork (Dummy1): dummy songs are written only by the Dummy Songs picker
+            -- (writeDummySongs); the page save no longer touches them, so it can't
+            -- put back an older list.
             trustSettings:saveSettings(true)
         end), songConfigEditor:onConfigChanged())
 
@@ -132,6 +131,36 @@ function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSet
             errorMessage = errorMessage or "Choose distinct non-empty songs. Dummy songs must give different buffs."
             addon_system_error(errorMessage)
         end), songConfigEditor:onConfigValidationError())
+
+        -- Fork (Dummy1, A 2026-12-11): the songs you confirm in the Dummy Songs picker are
+        -- written to the settings directly. Before, this re-read the whole page and its
+        -- save never reached the file; the page's own Confirm save then rewrote the old
+        -- dummy list (A's save trace: one explicit "applying", two writes, no picker write).
+        local function writeDummySongs(picked)
+            local SaveTrace = require('cylibs/ui/menu/menu_save_trace')
+            local stored = trustSettings:getSettings()[trustSettingsMode.value].SongSettings.DummySongs
+            local names = L{}
+            for song in L(picked):it() do
+                if type(song) == 'table' and song.get_name then names:append(song:get_name()) end
+            end
+            local valid, message = trust:get_job():validate_songs(SongSlots.names(songs), names)
+            if not valid then
+                addon_system_error(message or "Dummy songs must give different buffs than your songs.")
+                return false
+            end
+            stored:clear()
+            for name in names:it() do stored:append(Spell.new(name, L{}, job_util.all_jobs())) end
+            -- Keep the page's own copy in step, so its Confirm writes the same list.
+            songSettings.DummySongs:clear()
+            for song in stored:it() do songSettings.DummySongs:append(song) end
+            if SaveTrace.record then
+                local plain = {}
+                for name in names:it() do plain[#plain + 1] = name end
+                SaveTrace.record('dummy-songs-write', { songs = #plain > 0 and table.concat(plain, ', ') or 'none' })
+            end
+            trustSettings:saveSettings(true)
+            return true
+        end
 
         -- Confirmed picker choices save the entire current draft together.
         local saveChoice = function()
@@ -144,7 +173,7 @@ function SongSettingsMenuItem.new(trustSettings, trustSettingsMode, trustModeSet
                 songConfigEditor:onConfigValidationError():trigger(message)
             end
         end
-        dummySongsConfigItem:setOnConfirm(saveChoice)
+        dummySongsConfigItem:setOnConfirm(function(picked) writeDummySongs(picked or L{}) end)
         self.disposeBag:add(songConfigEditor:onConfigItemChanged():addAction(saveChoice), songConfigEditor:onConfigItemChanged())
 
         self.songEditor = songConfigEditor

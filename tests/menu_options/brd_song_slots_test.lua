@@ -26,7 +26,7 @@ assert(Slots.active(L{'None',ballad,'None',minuet,paeon})[2]==minuet)
 assert(Slots.active(nil):length()==0)
 -- Production BRD validator accepts blanks but still rejects duplicate/conflicting songs.
 local Bard={}
-local buffs={["Mage's Ballad"]=1,['Valor Minuet']=2,["Army's Paeon II"]=3,['Other Minuet']=2}
+local buffs={["Mage's Ballad"]=1,['Valor Minuet']=2,["Army's Paeon II"]=3,['Other Minuet']=2,["Scop's Operetta"]=9,['Stale Song']=8}
 local env=setmetatable({Bard=Bard,spell_util={spell_id=function(n)return n end},buff_util={buff_for_spell=function(n)return{id=assert(buffs[n],n)}end},set={intersection=function(a,b)return a:filter(function(v)return b:contains(v)end)end}},{__index=_G})
 local src=source('cylibs/entity/jobs/BRD.lua')
 assert(load(src:match('(function Bard:validate_songs.-)\nfunction Bard:get_extra_song_items'),nil,'t',env))()
@@ -84,10 +84,14 @@ menu:setSongSetName('Travel');assert(menu.titleText=='Songs - Travel')
 local reopened=menu.contentViewConstructor(nil,{setDescription=function()end},function()end)
 assert(reopened.configSettings.Song4=='Valor Minuet' and reopened.configSettings.Song3=='None')
 assert(reopened.configSettings.DummySongs:length()==0)
--- Existing nonempty dummy selections survive subsequent song saves.
-reopened.configSettings.DummySongs=L{song('Other Minuet')}
+-- Fork (Dummy1): the picker writes dummy songs itself; later page saves keep them.
+assert(not pcall(reopened.items[1]:getOnConfirm(),L{song('Valor Minuet')})) -- same buff as a real song: refused with an error
+assert(root.Default.SongSettings.DummySongs:length()==0)
+reopened.items[1]:getOnConfirm()(L{song("Scop's Operetta")})
+assert(root.Default.SongSettings.DummySongs:length()==1 and root.Default.SongSettings.DummySongs[1]:get_name()=="Scop's Operetta")
+reopened.configSettings.DummySongs=L{song('Stale Song')} -- a stale page copy must not be written back
 reopened.configSettings.Song4='None';reopened:onConfigItemChanged():trigger()
-assert(root.Default.SongSettings.DummySongs:length()==1)
+assert(root.Default.SongSettings.DummySongs:length()==1 and root.Default.SongSettings.DummySongs[1]:get_name()=="Scop's Operetta",'page save rewrote dummy songs')
 -- Clear touches just the selected slot and never restores factory songs.
 package.loaded['cylibs/ui/menu/menu_item'].action=function(callback,_,_,_,enabled)return{callback=callback,enabled=enabled}end
 menu.selectedSongIndex=2
