@@ -63,7 +63,8 @@ point.x=goal[1]+radius+.1;point.y=goal[2]
 local before=created;self:check_distance();assert(created==before,'hysteresis restarted idle follower')
 local settings=assert(io.open('settings/TrustAddonSettings.lua'));local st=settings:read('*a');settings:close();assert(st:find('default.follow.fan_out = true',1,true))
 local menu=assert(io.open('ui/settings/menus/FollowSettingsMenuItem.lua'));local mt=menu:read('*a');menu:close()
-local _,count=mt:gsub("BooleanConfigItem.new%('fan_out', 'Fan Out'%)",'');assert(count==2)
+-- Fork (Page1): one Following page (rows defined once) used by both menu paths.
+local _,count=mt:gsub("BooleanConfigItem.new%('fan_out', 'Fan Out'%)",'');assert(count==1)
 print('PASS formation geometry/heading/slots/tolerance, actual follower coalescing and Off/path/combat/pull/Stop bypasses; default and both menu paths')
 
 -- Mounted followers retain Fan Out, ordinary follow and pull/manual ownership.

@@ -7,9 +7,13 @@ local Menu={new=node,action=function(fn,title,description)local m=node(nil,nil,n
 package.loaded['cylibs/ui/menu/menu_item']=Menu
 package.loaded['cylibs/ui/collection_view/items/button_item']={default=function(k)return k end}
 package.loaded['ui/settings/editors/config/ConfigEditor']={new=function(owner,values,items)return {owner=owner,values=values,items=items}end}
-package.loaded['ui/settings/editors/config/ConfigItem']={new=function(key)return key end}
+package.loaded['ui/settings/editors/config/ConfigItem']={new=function(key)return{key=key,getKey=function()return key end}end}
 package.loaded['ui/settings/editors/config/BooleanConfigItem']={new=function(key)return key end}
 package.loaded['cylibs/events/dispose_bag']={new=function()return{destroy=function()end}end}
+package.loaded['ui/settings/editors/config/PickerConfigItem']={new=function(key)return key end}
+local modeSets={}
+state={AutoPullMode={value='Off',description='Pull Monsters to Fight',options=function()return{'Off','Auto'}end}}
+handle_set=function(name,value)modeSets[#modeSets+1]=name..'='..value;state[name].value=value end
 local pulling={Targets={'shared'},TargetIds={},Blacklist={'excluded'},Distance=30,Delay=0}
 local pullOwner={getSettings=function()return{Default={PullSettings=pulling}}end}
 local soundValues={disabled=true};local soundOwner={getSettings=function()return soundValues end}
@@ -26,13 +30,20 @@ local addon={getSettings=function()return{use_shared_pulling=true}end}
 local job={getSettings=function()return{Solo={PullSettings={Targets={'legacy'},Blacklist={},TargetIds={},Distance=12,Delay=2,Gambits={'action'}}}}end}
 local menu=require('ui/settings/menus/pulling/SharedPullSettingsMenuItem').new(addon,{},job,{value='Solo'}, {})
 local c=menu.childMenuItems
-assert(menu.buttonItems[1]=='Config' and menu.buttonItems[8]=='Reload' and #menu.buttonItems==8)
-assert(c.Targets and c['Target IDs'] and c.Exclusions and c.Config and c.Source and c['Import Job'] and c['Clear Targets'] and c.Reload and not c.Actions)
-assert(targetOwners[1]==pullOwner and c.Config.contentViewConstructor().owner==pullOwner)
+-- Fork (Page1): the Pulling page itself shows shared Distance/Delay then modes; no Config button.
+assert(menu.buttonItems[1]=='Targets' and menu.buttonItems[7]=='Reload' and #menu.buttonItems==7)
+assert(c.Targets and c['Target IDs'] and c.Exclusions and not c.Config and c.Source and c['Import Job'] and c['Clear Targets'] and c.Reload and not c.Actions)
+local page=menu.contentViewConstructor()
+assert(targetOwners[1]==pullOwner and page.values.Distance==30 and page.values.AutoPullMode=='Off')
+assert(page.items[1]~=nil and page.items[3]=='AutoPullMode','rows: Distance, Delay, then modes')
+local pageSaves=0;pullOwner.saveSettings=function()pageSaves=pageSaves+1;return true end
+page.values.Delay=5;page.values.AutoPullMode='Auto';assert(page.owner.saveSettings(page.owner,true))
+assert(pulling.Delay==5 and pageSaves==1 and modeSets[1]=='AutoPullMode=Auto' and #modeSets==1)
+assert(page.owner.saveSettings(page.owner,true) and pageSaves==1 and #modeSets==1,'unchanged page wrote again')
 assert(c.Source.contentViewConstructor().owner==addon)
 local parent={showMenu=function(_,shown)assert(shown==menu)end}
 c['Import Job'].callback(parent)
-assert(menu.buttonItems[1]=='Config' and #menu.buttonItems==8,'rebuild changed menu order')
+assert(menu.buttonItems[1]=='Targets' and #menu.buttonItems==7,'rebuild changed menu order')
 assert(writes[1][1]=='Pulling' and writes[1][2].Targets[1]=='legacy' and writes[1][2].Distance==12 and not writes[1][2].Gambits)
 -- Sounds is no longer its own menu; config_menu_sound_test.lua covers the shared sound option.
 local f=assert(io.open('ui/settings/menus/ConfigSettingsMenuItem.lua'));local source=f:read('*a');f:close()
@@ -64,7 +75,8 @@ for _,scope in ipairs({true,false})do
  local m=Job.new({}, {role_with_type=function()return{}end},'SMN',{}, {}, {})
  assert(not m.childMenuItems.Config)
  for _,button in ipairs(m.buttonItems)do assert(button~='Config')end
- assert(m.childMenuItems.Actions and m.childMenuItems.Modes)
+ assert(m.childMenuItems.Actions and not m.childMenuItems.Modes and m.contentViewConstructor,'job Pulling opens on its modes page')
+ for _,button in ipairs(m.buttonItems)do assert(button~='Modes')end
  m:reloadSettings();assert(not m.childMenuItems.Config)
 end
 print('PASS main Pulling Config-first rebuild and job Pulling Config hidden in shared/legacy layouts')

@@ -7,6 +7,7 @@ local FFXIClassicStyle = require('ui/themes/FFXI/FFXIClassicStyle')
 local FFXIPickerView = require('ui/themes/ffxi/FFXIPickerView')
 local MenuItem = require('cylibs/ui/menu/menu_item')
 local ModesMenuItem = require('ui/settings/menus/ModesMenuItem')
+local ModesPage = require('ui/settings/menus/ModesPage')
 local MultiPickerConfigItem = require('ui/settings/editors/config/MultiPickerConfigItem')
 local PullActionMenuItem = require('ui/settings/menus/pulling/PullActionMenuItem')
 local PullTargetIDsMenuItem = require('ui/settings/menus/pulling/PullTargetIDsMenuItem')
@@ -23,16 +24,30 @@ function PullSettingsMenuItem.disabled(error_message)
     end)
 end
 
+-- Fork (Page1, A 2026-12-11): the job's Pulling opens on its modes (Pull Monsters to
+-- Fight, Return to Camp after Battle, Pull Actions); the lists stay as buttons and the
+-- separate Modes button is gone. Mode changes save when you leave the page.
+PullSettingsMenuItem.Modes = { 'AutoPullMode', 'AutoCampMode', 'PullActionMode' }
+
 function PullSettingsMenuItem.new(abilities, trust, job_name_short, trust_settings, trust_settings_mode, trust_mode_settings)
     local self = setmetatable(MenuItem.new(L{
         ButtonItem.default('Targets', 18),
         ButtonItem.default('Target IDs', 18),
         ButtonItem.default('Actions', 18),
         ButtonItem.default('Blacklist', 18),
-        ButtonItem.localized('Modes', i18n.translate("Modes")),
     }, {
 
-    }, nil, "Pulling", "Configure settings to pull monsters."), PullSettingsMenuItem)
+    }, nil, "Pulling", "Pulling modes. Lists are on the buttons."), PullSettingsMenuItem)
+
+    self.contentViewConstructor = function(_, infoView, _)
+        return ModesPage.editor({
+            rows = L{},
+            read = function() return {} end,
+            write = function() return true end,
+            modes = PullSettingsMenuItem.Modes,
+            infoView = infoView,
+        })
+    end
 
     self.abilities = abilities
     self.trust = trust
@@ -45,7 +60,7 @@ function PullSettingsMenuItem.new(abilities, trust, job_name_short, trust_settin
 
     self:reloadSettings()
     if require('settings/shared_preferences').enabled() then
-        self.buttonItems=L{ButtonItem.default('Actions',18),ButtonItem.default('Modes',18)}
+        self.buttonItems=L{ButtonItem.default('Actions',18)}
         self.childMenuItems.Targets=nil;self.childMenuItems['Target IDs']=nil;self.childMenuItems.Blacklist=nil
         self.descriptionText='Job pulling actions and modes. Targets/exclusions/distance are in main-menu Pulling.'
     end
@@ -64,7 +79,6 @@ function PullSettingsMenuItem:reloadSettings()
     self:setChildMenuItem("Target IDs", PullTargetIDsMenuItem.new(self.trust_settings, self.trust_settings_mode))
     self:setChildMenuItem("Actions", PullActionMenuItem.new(self.trust, self.trust_settings, self.trust_settings_mode))
     self:setChildMenuItem("Blacklist", self:getBlacklistMenuItem())
-    self:setChildMenuItem("Modes", self:getModesMenuItem())
     -- A: Config is exposed from main-menu Pulling, not job-specific Pulling.
 end
 

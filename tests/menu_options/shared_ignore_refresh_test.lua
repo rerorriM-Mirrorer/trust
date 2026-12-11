@@ -23,7 +23,7 @@ local function node(buttons,children,construct)return{buttonItems=buttons,childM
 package.loaded['cylibs/ui/menu/menu_item']={new=node,action=function(fn)return{callback=fn}end,destroy=function()end}
 package.loaded['cylibs/ui/collection_view/items/button_item']={default=function(s)return s end}
 package.loaded['ui/settings/editors/config/ConfigEditor']={new=function(o,v)return{owner=o,values=v}end}
-package.loaded['ui/settings/editors/config/ConfigItem']={new=function()end}
+package.loaded['ui/settings/editors/config/ConfigItem']={new=function(key)return{key=key,getKey=function()return key end}end}
 package.loaded['ui/settings/editors/config/BooleanConfigItem']={new=function()end}
 package.loaded['cylibs/events/dispose_bag']={new=function()return{destroy=function()end}end}
 local exclusionOwner
@@ -49,7 +49,9 @@ assert(command:handle_ignore(nil,'goblin','weaver'));assert(#store:read().Pullin
 local other=Shared.new({disk=disk,path='shared',serialize=require('cylibs/util/serializer_util').serialize})
 local data=other:read();data.Pulling.Blacklist[2]='Orcish Fodder';assert(other:update('Pulling',data.Pulling))
 assert(menu.childMenuItems.Exclusions.childMenuItems.Add.contentViewConstructor().n==2)
-local editor=menu.childMenuItems.Config.contentViewConstructor();assert(editor.values.Blacklist[2]=='Orcish Fodder')
+-- Fork (Page1): the shared Config page is now the Pulling page itself; it also reloads on open.
+data=other:read();data.Pulling.Distance=42;assert(other:update('Pulling',data.Pulling))
+local editor=menu.contentViewConstructor();assert(editor.values.Distance==42,'Pulling page kept stale distance')
 -- An active draft stays protected until explicitly reopened.
 local draft=assert(store:owner('Pulling'));assert(command:handle_ignore(nil,'Yagudo','Initiate'))
 assert(not draft:saveSettings(true));assert(draft:reloadSettings());assert(draft:saveSettings(true))

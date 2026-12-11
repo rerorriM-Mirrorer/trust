@@ -5,9 +5,16 @@ local ConfigItem=require('ui/settings/editors/config/ConfigItem')
 local BooleanConfigItem=require('ui/settings/editors/config/BooleanConfigItem')
 local Shared=require('settings/shared_preferences')
 local DisposeBag=require('cylibs/events/dispose_bag')
+local ModesPage=require('ui/settings/menus/ModesPage')
 local M={}
+-- Fork (Page1, A 2026-12-11): main-menu Pulling opens one page, like Combat: the shared
+-- Detection distance and Delay between pulls, then this character's pulling modes at
+-- the bottom. The old Config button is gone; the lists stay as buttons.
+M.Modes={'AutoPullMode','AutoCampMode','PullActionMode'}
+M.Help={Distance='How far to look for enemies to pull (shared by this installation).',
+    Delay='Seconds to wait between pulls (shared by this installation).'}
 function M.new(addonSettings,trust,jobOwner,jobMode,modes)
-    local menu=MenuItem.new(L{}, {},nil,'Pulling (shared)','Targets, exclusions and distance shared by this installation. Pulling modes remain individual.')
+    local menu=MenuItem.new(L{}, {},nil,'Pulling (shared)','Distance and lists are shared by this installation; modes are this character\'s. Changes save when you leave.')
     menu.disposeBag=DisposeBag.new()
     menu.destroy=function(self)self.disposeBag:destroy();MenuItem.destroy(self)end
     local function rebuild()
@@ -33,12 +40,25 @@ function M.new(addonSettings,trust,jobOwner,jobMode,modes)
         menu:setChildMenuItem('Targets',require('ui/settings/menus/pulling/PullTargetsMenuItem').new(owner,mode))
         menu:setChildMenuItem('Target IDs',require('ui/settings/menus/pulling/PullTargetIDsMenuItem').new(owner,mode))
         menu:setChildMenuItem('Exclusions',helper:getBlacklistMenuItem())
-        menu:setChildMenuItem('Config',MenuItem.new(L{ButtonItem.default('Save')},{},function(_,info)
-            return ConfigEditor.new(owner,owner:getSettings().Default.PullSettings,L{
-                ConfigItem.new('Distance',0,50,1,function(v)return v..' yalms'end,'Detection distance'),
-                ConfigItem.new('Delay',0,50,1,function(v)return v..' seconds'end,'Delay between pulls'),
-            },info)
-        end,'Shared Pulling config','Applies across jobs and characters using this installation.'))
+        -- The page itself: shared distance/delay, then the modes.
+        menu.contentViewConstructor=function(_,info)
+            return ModesPage.editor({
+                rows=L{
+                    ConfigItem.new('Distance',0,50,1,function(v)return v..' yalms'end,'Detection distance'),
+                    ConfigItem.new('Delay',0,50,1,function(v)return v..' seconds'end,'Delay between pulls'),
+                },
+                read=function()
+                    local pull=owner:getSettings().Default.PullSettings
+                    return {Distance=pull.Distance,Delay=pull.Delay or 0}
+                end,
+                write=function(changed)
+                    local pull=owner:getSettings().Default.PullSettings
+                    for key,value in pairs(changed)do pull[key]=value end
+                    return owner:saveSettings(true)
+                end,
+                modes=M.Modes,help=M.Help,infoView=info,
+            })
+        end
         menu:setChildMenuItem('Source',MenuItem.new(L{ButtonItem.default('Save')},{},function(_,info)
             return ConfigEditor.new(addonSettings,addonSettings:getSettings(),L{BooleanConfigItem.new('use_shared_pulling','Use shared pulling setup on this character')},info)
         end,'Pulling source','Off uses this character\'s existing job/profile lists and configuration. Job actions always remain job-owned.'))
@@ -58,13 +78,14 @@ function M.new(addonSettings,trust,jobOwner,jobMode,modes)
         end,'Clear shared targets','Empty shared target names and IDs. Exclusions and job actions remain.'))
         -- A: commands and other clients can change shared data after this
         -- long-lived menu was built. Reload before a new view captures values.
-        for _,name in ipairs({'Targets','Target IDs','Exclusions','Config'})do
+        for _,name in ipairs({'Targets','Target IDs','Exclusions'})do
             refreshOnOpen(menu.childMenuItems[name])
         end
+        refreshOnOpen(menu)
         local exclusions=menu.childMenuItems.Exclusions
         if exclusions.childMenuItems and exclusions.childMenuItems.Add then refreshOnOpen(exclusions.childMenuItems.Add)end
         -- A: explicit order also survives Reload, which reuses its own item.
-        menu.buttonItems=L{ButtonItem.default('Config'),ButtonItem.default('Targets'),
+        menu.buttonItems=L{ButtonItem.default('Targets'),
             ButtonItem.default('Target IDs'),ButtonItem.default('Exclusions'),ButtonItem.default('Source'),
             ButtonItem.default('Import Job'),ButtonItem.default('Clear Targets'),ButtonItem.default('Reload')}
     end
