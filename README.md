@@ -779,3 +779,11 @@ The **Movement** menu has two new rows at the bottom. **Measure from body edges*
 ### December 11, 2026 - Silence, Echo Drops, Mirror 0, chain timing (Silence1)
 
 Trust no longer tries spells while silenced. On Summoner it also leaves the avatar alone (no summon, release or ward swap) and won't start Elemental Siphon until silence wears off. WHM and SCH Ailments get **Self: Silence > Echo Drops**, off by default; turn it on to use Echo Drops when you have some. Mirror Distance can go down to 0 (bodies touching with "Measure from body edges" on). Party skillchain steps now fire as soon as the window opens; `//trust chain grace <seconds>` sets a delay if you want one. The "GearSwap not detected" warning now shows the command that triggered it.
+
+### December 11, 2026 - Bard menu, Following and Pulling pages, Conditions list, white flash (Menus1)
+
+**Songs** is now the first entry in the Bard menu. It opens on your current song set; moving the cursor to another set makes that set current (the check mark moves with it), and Confirm on a set opens its songs. The Edit and Modes buttons are gone: the Bard modes (Auto Songs, Clarion Call, Nitro, Pianissimo) sit at the bottom of the **Config** page, under the resing and dummy-song settings. The song editor lists Song 1-5 first and Dummy Songs at the bottom, and it saves when you leave it, like other option pages. Deleting the current set switches to Default first.
+
+**Following** and **Pulling** now open one page each, like Combat, with their modes at the bottom. Following: Follow Distance, Fan Out, Pause for Spells and Abilities, then Follow and Auto Zone. Main-menu Pulling: the shared Detection distance and Delay between pulls, then this character's pulling modes; Targets, Target IDs, Exclusions and the rest stay as buttons. A job's own Pulling opens on its pulling modes. Changes save when you leave the page.
+
+The **Conditions** list now lays out its rows to fill its box. New menu pictures wait one frame after their picture is set before they show, to stop the white flash when a menu opens; `//trust menu flashfix off` turns that off for the session.
