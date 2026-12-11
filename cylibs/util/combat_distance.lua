@@ -25,11 +25,15 @@ end
 -------
 -- The centre-to-centre distance that keeps `distance` between this character and
 -- `target` (edge to edge when `edge`, otherwise unchanged).
+-- Fork (Move1b): never below MinimumCentre, so 0 (allowed since 2026-12-11 for Mirror and
+-- Combat Distance) with edges off still has a point where the run counts as arrived.
+combat_distance.MinimumCentre = 0.2 -- yalms (default 0.2)
 function combat_distance.effective(distance, target, edge, me)
-    if not edge then
-        return distance
+    local centre = distance
+    if edge then
+        centre = distance + combat_distance.sizes(target, me)
     end
-    return distance + combat_distance.sizes(target, me)
+    return math.max(centre, combat_distance.MinimumCentre)
 end
 
 -------

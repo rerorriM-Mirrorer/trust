@@ -112,7 +112,7 @@ function CombatModeSettingsMenuItem:makeEditor(infoView)
         picker('AutoEngageMode'),
         picker('CombatMode'),
         ConfigItem.new('Distance', 0, 30.0, 0.1, function(value) return value.." yalms" end, "Combat Distance"),
-        ConfigItem.new('MirrorDistance', 0.2, 10, 0.1, function(value) return value.." yalms" end, "Mirror Distance"),
+        ConfigItem.new('MirrorDistance', 0, 10, 0.1, function(value) return value.." yalms" end, "Mirror Distance"),
         ConfigItem.new('EngageDistance', 5, 30, 1, function(value) return value.." yalms" end, "Engage Distance"),
     }:compact_map()
 
