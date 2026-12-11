@@ -231,10 +231,21 @@ function TrustHud:reloadJobMenuItems()
     -- follower, pather or truster after a job change.
     self.mainMenuItem:setChildMenuItem('Pulling',require('ui/settings/menus/pulling/SharedPullSettingsMenuItem').new(self.addon_settings,player.trust.main_job,main_trust_settings,state.MainTrustSettingsMode,self.trustModeSettings))
     if not full then
-    self.mainMenuItem:setChildMenuItem('Following', self:getFollowerMenuItem(player.trust.main_job:role_with_type('follower'), self.trustModeSettings))
     self.mainMenuItem:setChildMenuItem('Alter Egos', self:getTrusterMenuItem(player.trust.main_job:role_with_type('truster')))
-    self.mainMenuItem:setChildMenuItem('Paths', self:getPatherMenuItem(player.trust.main_job:role_with_type('pather'), player.trust.main_job:role_with_type('follower')))
     end
+    -- Fork (Move2, A 2026-12-11): Following, Recovery and Paths live under Movement in
+    -- both layouts, rebuilt here with the job roles they use.
+    self.mainMenuItem:setChildMenuItem('Movement', self:getMovementMenuItem())
+end
+
+function TrustHud:getMovementMenuItem()
+    local follower = player.trust.main_job:role_with_type('follower')
+    local pather = player.trust.main_job:role_with_type('pather')
+    return require('ui/settings/menus/MovementSettingsMenuItem').new(self.addon_settings, {
+        Following = self:getFollowerMenuItem(follower, self.trustModeSettings),
+        Recovery = require('ui/settings/menus/RecoverySettingsMenuItem').new(self.addon_settings),
+        Paths = self:getPatherMenuItem(pather, follower),
+    })
 end
 
 function TrustHud:setCommands(commands)
@@ -261,11 +272,8 @@ function TrustHud:getMainMenuItem()
         ButtonItem.localized(player.sub_job_name, i18n.resource('jobs', 'en', player.sub_job_name)),
         ButtonItem.default('Skillchains',18), -- Fork (Chain2): party skillchains, above Pulling (A 2026-12-09)
         ButtonItem.default('Pulling',18),
-        ButtonItem.localized('Following', i18n.translate('Button_Following')),
         ButtonItem.localized('Alter Egos', i18n.translate('Button_Alter_Egos')),
-        ButtonItem.default('Movement',18),
-        ButtonItem.default('Recovery',18),
-        ButtonItem.localized('Paths', i18n.translate('Button_Paths')),
+        ButtonItem.default('Movement',18), -- Fork (Move2): Following, Recovery, Paths inside
         ButtonItem.default('Config', 18),
     }, {
         Config = ConfigSettingsMenuItem.new(self.addon_settings, main_trust_settings, state.MainTrustSettingsMode, self.mediaPlayer),
@@ -282,7 +290,7 @@ function TrustHud:getMainMenuItem()
             ButtonItem.default('Skillchains',18),
             ButtonItem.localized('Profiles',i18n.translate('Button_Profiles')),
             ButtonItem.default('Commands',18),
-            ButtonItem.default('Movement',18),ButtonItem.default('Recovery',18),
+            ButtonItem.default('Movement',18),
             ButtonItem.default('Config',18),
         }
         mainMenuItem:setChildMenuItem('Commands',require('ui/settings/menus/commands/CommandsMenuItem').new(self.commands))
@@ -290,9 +298,7 @@ function TrustHud:getMainMenuItem()
 
     self:reloadJobMenuItems()
 
-    -- Expose movement experiments at the bottom in both menu layouts.
-    mainMenuItem:setChildMenuItem('Movement',require('ui/settings/menus/MovementSettingsMenuItem').new(self.addon_settings))
-    mainMenuItem:setChildMenuItem('Recovery',require('ui/settings/menus/RecoverySettingsMenuItem').new(self.addon_settings))
+    -- Movement (with Following, Recovery, Paths) is set in reloadJobMenuItems (Move2).
     mainMenuItem:setChildMenuItem('Skillchains',require('ui/settings/menus/skillchains/PartyChainMenuItem').new())
 
     return self.mainMenuItem

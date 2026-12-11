@@ -54,6 +54,16 @@ local mv=menu.view();assert(mv.data==options.movement)
 local movementKeys={'stop_on_movement','enabled','assist_others','start_others','feedback','auto_lockon','keep_autorun','autorun_messages','edge_distance','move_priority'}
 assert(#mv.items==#movementKeys,'Delivery policy is no longer in the Movement menu')
 for i,key in ipairs(movementKeys)do assert(mv.items[i].args[1]==key,'Movement menu order: '..key)end
+-- Move2: Movement holds Following, Recovery, Paths (in that order); no Save or Status.
+local listMt={__index={append=function(s,v)s[#s+1]=v end}}
+L=function(t)return setmetatable(t,listMt)end
+local kids={Following={},Recovery=sub,Paths={}}
+local moved=real_require('ui/settings/menus/MovementSettingsMenuItem').new(owner,kids)
+assert(table.concat(moved.buttons,',')=='Following,Recovery,Paths','Movement buttons: '..table.concat(moved.buttons,','))
+assert(moved.children.Recovery==sub and moved.children.Following==kids.Following and not moved.children.Status and not moved.children.Save)
+local noPaths=real_require('ui/settings/menus/MovementSettingsMenuItem').new(owner,{Following={},Recovery=sub})
+assert(table.concat(noPaths.buttons,',')=='Following,Recovery','missing child leaves no button')
+L=function(t)return t end
 -- The Off/Detour/Pause master switch was removed (2026-11-19): no menu item reads it.
 for _,item in ipairs(editor.items)do assert(item.args[1]~='mode','Recovery master switch still in the menu')end
 print('PASS actual run/follow/location hooks replace steering and separate Recovery config exposes the per-situation switches and settings (no master switch)')

@@ -49,6 +49,7 @@ function GeneralTrustCommands.new(trust, action_queue, addon_enabled, trust_mode
     self:add_command('reload', self.handle_reload, 'Reload job settings files')
     self:add_command('status', self.handle_status, 'View Trust status')
     self:add_command('autosuggest', self.handle_autosuggest, 'Toggle command suggestions: //trust autosuggest [on|off]')
+    self:add_command('movement', self.handle_movement, 'Movement receiver status (signals received, accepted, ignored): //trust movement [status]')
     self:add_command('keepautorun', self.handle_keep_autorun, 'Keep native autorun when stick movement takes over: //trust keepautorun [on|off]')
     self:add_command('fan', self.handle_fan, 'Toggle Fan Out, or set it explicitly: //trust fan [on|off]')
     self:add_command('fanall', self.handle_fan_all, 'Set Fan Out on all receiving clients: //trust fanall [on|off]')
@@ -128,6 +129,16 @@ function GeneralTrustCommands:handle_autosuggest(_, value, ...)
     local label = enabled and 'ON' or 'OFF'
     windower.add_to_chat(0, ('[Trust] '):color(200)..('Autosuggest '):color(167)
         ..label:color(enabled and 158 or 167))
+    return true
+end
+
+-- Fork (Move2, A 2026-12-11): the Movement menu's Status button moved here.
+function GeneralTrustCommands:handle_movement(_, sub, ...)
+    if select('#', ...) > 0 or (sub ~= nil and sub:lower() ~= 'status') then
+        return false, 'Usage: //trust movement [status]'
+    end
+    local receiver = windower.trust and windower.trust.movement
+    addon_system_message('Movement | '..(receiver and receiver:status() or 'initializing'))
     return true
 end
 

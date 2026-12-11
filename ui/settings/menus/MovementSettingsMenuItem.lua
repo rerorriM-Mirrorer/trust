@@ -6,14 +6,22 @@ local BooleanConfigItem=require('ui/settings/editors/config/BooleanConfigItem')
 local PickerConfigItem=require('ui/settings/editors/config/PickerConfigItem')
 local movement_settings=require('cylibs/movement/movement_settings')
 local M={}
-function M.new(owner)
-    return MenuItem.new(L{ButtonItem.default('Save'),ButtonItem.default('Status')},{
-        Status=MenuItem.action(function()
-            local receiver=windower.trust.movement
-            addon_system_message('Movement | '..(receiver and receiver:status() or 'initializing'))
-        end,'Movement','Show received, accepted and ignored signals.'),
-
-    },function(_,infoView)
+-- Fork (Move2, A 2026-12-11): Movement is the one home for Following, Recovery and
+-- Paths (they left the main menu's top level). It opens on its options; the button
+-- column starts on Following. Save and Status are gone: options save on exit, and the
+-- receiver status moved to //trust movement status.
+-- children: optional {Following=MenuItem, Recovery=MenuItem, Paths=MenuItem}.
+M.ChildOrder={'Following','Recovery','Paths'}
+function M.new(owner,children)
+    children=children or {}
+    local buttons,childItems=L{},{}
+    for _,name in ipairs(M.ChildOrder) do
+        if children[name] then
+            buttons:append(ButtonItem.default(name,18))
+            childItems[name]=children[name]
+        end
+    end
+    return MenuItem.new(buttons,childItems,function(_,infoView)
         -- Fork (Move1): older settings files have no edge/priority keys yet.
         local movement=owner:getSettings().movement
         for key,value in pairs(movement_settings.Defaults) do
@@ -33,6 +41,6 @@ function M.new(owner)
             -- Fork (Move1): queue rank of combat positioning moves (Auto, Mirror, Flank).
             PickerConfigItem.new('move_priority',movement.move_priority,L(movement_settings.PriorityOptions),nil,'Move Priority'),
         },infoView)
-    end,'Movement','What happens when you take over with the stick. Client/Neutral arming is selected in XIVCrossbar. Follow, Assist and Act are independent requests to your other characters.')
+    end,'Movement','Following, Recovery and Paths are on the right. What happens when you take over with the stick. Client/Neutral arming is selected in XIVCrossbar. Follow, Assist and Act are independent requests to your other characters.')
 end
 return M
