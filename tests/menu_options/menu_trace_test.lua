@@ -91,7 +91,7 @@ ok(has('\tMARK\t') and has('# Trust menu trace v1') and has('# calls.img.pos=51'
 
 -- Save, then off restores everything.
 local written
-okc,msg=T.command('save','trace.txt',{open=function(p,m) return {write=function(_,b) written=b return true end,close=function() end} end})
+okc,msg=T.command('save','trace.txt',{open=function(p,m) return {write=function(_,b) written=(written or '')..b return true end,close=function() end} end})
 ok(okc and written and written:find('MARK',1,true),'save writes the dump')
 -- save uses io.open by default; off with a fake open via options
 okc=T.command('off','trace.txt',{open=function() return {write=function() return true end,close=function() end} end})

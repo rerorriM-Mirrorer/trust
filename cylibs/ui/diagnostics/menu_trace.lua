@@ -1,7 +1,7 @@
 -- A: Trust menu trace, modeled on xivcrossbar's //xb rendertrace.
 -- One file holds input (keyboard + controller), frames, focus, cursor,
 -- scrolling and every Windower image Trust touches, in order.
--- Off by default: no hooks are installed until //trust menutrace on.
+-- Off by default: no hooks are installed until //trust menu rendertrace on.
 -- Events stay in a memory ring; the disk is written only on save.
 local M = {
     enabled = false,
@@ -197,7 +197,8 @@ function M.status()
     return { enabled = M.enabled, count = count, dropped = dropped, frames = frame, max_gap = max_gap, hooks = M.hooks }
 end
 
-function M.dump()
+-- Header lines (small). The events follow, one per line.
+local function header()
     local lines = {
         '# Trust menu trace v1',
         '# Lua calls only (what Trust asked Windower to draw), not observed pixels.',
@@ -213,29 +214,52 @@ function M.dump()
     for name in pairs(counters) do names[#names + 1] = name end
     table.sort(names)
     for _, name in ipairs(names) do lines[#lines + 1] = '# '..name..'='..counters[name] end
+    return lines
+end
+
+-- Whole trace as one string (tests and small traces only; save streams instead).
+function M.dump()
+    local lines = header()
     for i = 1, count do lines[#lines + 1] = events[(head + i - 2) % M.capacity + 1] end
     return table.concat(lines, '\n')..'\n'
 end
 
+-- Fork (A 2026-12-11, Test19 "not enough memory"): save used to build the whole trace
+-- (up to `capacity` lines) as one string before writing it. It now writes in small
+-- chunks of SaveChunk lines, so it needs no extra memory the size of the file.
+M.SaveChunk = 200 -- lines per write
 function M.save(path, open)
-    local ok, body = pcall(M.dump)
-    if not ok then return false, body end
+    collectgarbage('collect')
     local f, err = (open or io.open)(path, 'wb')
     if not f then return false, err end
-    local wrote, werr = f:write(body)
+    local function put(text)
+        local wrote, werr = f:write(text)
+        if not wrote then error(werr or 'write failed', 0) end
+    end
+    local ok, werr = pcall(function()
+        put(table.concat(header(), '\n')..'\n')
+        local chunk = {}
+        for i = 1, count do
+            chunk[#chunk + 1] = events[(head + i - 2) % M.capacity + 1]
+            if #chunk >= M.SaveChunk then
+                put(table.concat(chunk, '\n')..'\n'); chunk = {}
+            end
+        end
+        if #chunk > 0 then put(table.concat(chunk, '\n')..'\n') end
+    end)
     f:close()
-    if not wrote then return false, werr end
+    if not ok then return false, werr end
     return true
 end
 
--- Returns ok, message for //trust menutrace [on|mark|save|off|status].
+-- Returns ok, message for //trust menu rendertrace [on|mark|save|off|status].
 function M.command(mode, path, options)
     mode = type(mode) == 'string' and mode:lower() or 'status'
     if mode == 'on' then
         if not M.start(options) then return true, 'Menu trace is already ON' end
-        return true, 'Menu trace ON ('..M.hooks..'). Open the menu, reproduce, //trust menutrace mark at the glitch, then //trust menutrace save'
+        return true, 'Menu trace ON ('..M.hooks..'). Open the menu, reproduce, //trust menu rendertrace mark at the glitch, then //trust menu rendertrace save'
     elseif mode == 'mark' then
-        if not M.enabled then return false, 'Menu trace is OFF; use //trust menutrace on first' end
+        if not M.enabled then return false, 'Menu trace is OFF; use //trust menu rendertrace on first' end
         M.event('MARK')
         return true, 'Menu trace marked'
     elseif mode == 'save' or mode == 'off' then
@@ -248,7 +272,7 @@ function M.command(mode, path, options)
         return true, string.format('Menu trace %s; retained=%d, overwritten=%d, frames=%d, max gap %.3f s',
             M.enabled and 'ON' or 'OFF', count, dropped, frame, max_gap)
     end
-    return false, 'Usage: //trust menutrace [on|mark|save|off|status]'
+    return false, 'Usage: //trust menu rendertrace [on|mark|save|off|status]'
 end
 
 return M
