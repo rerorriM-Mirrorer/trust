@@ -46,6 +46,13 @@ function BloodPactWard:get_default_conditions()
     -- when its avatar is already out.
     local avatar = self:get_avatar_name()
     if avatar then
+        -- Local requires: ConditionalCondition is not a global (Test22 failed to load:
+        -- "attempt to index global 'ConditionalCondition'").
+        local Condition = require('cylibs/conditions/condition')
+        local ConditionalCondition = require('cylibs/conditions/conditional')
+        local NotCondition = require('cylibs/conditions/not_condition')
+        local HasBuffsCondition = require('cylibs/conditions/has_buffs')
+        local HasPetCondition = require('cylibs/conditions/has_pet')
         conditions:append(ConditionalCondition.new(L{
             NotCondition.new(L{ HasBuffsCondition.new(L{ 'silence' }, 1) }),
             HasPetCondition.new(L{ avatar }),
