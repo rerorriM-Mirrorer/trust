@@ -59,10 +59,12 @@ local listMt={__index={append=function(s,v)s[#s+1]=v end}}
 L=function(t)return setmetatable(t,listMt)end
 local kids={Following={},Recovery=sub,Paths={}}
 local moved=real_require('ui/settings/menus/MovementSettingsMenuItem').new(owner,kids)
-assert(table.concat(moved.buttons,',')=='Following,Recovery,Paths','Movement buttons: '..table.concat(moved.buttons,','))
+-- Move3 (A 2026-12-11): a Movement button on top shows the Movement options again.
+assert(table.concat(moved.buttons,',')=='Movement,Following,Recovery,Paths','Movement buttons: '..table.concat(moved.buttons,','))
+assert(moved.children.Movement.view().data==options.movement,'Movement button shows the Movement options')
 assert(moved.children.Recovery==sub and moved.children.Following==kids.Following and not moved.children.Status and not moved.children.Save)
 local noPaths=real_require('ui/settings/menus/MovementSettingsMenuItem').new(owner,{Following={},Recovery=sub})
-assert(table.concat(noPaths.buttons,',')=='Following,Recovery','missing child leaves no button')
+assert(table.concat(noPaths.buttons,',')=='Movement,Following,Recovery','missing child leaves no button')
 L=function(t)return t end
 -- The Off/Detour/Pause master switch was removed (2026-11-19): no menu item reads it.
 for _,item in ipairs(editor.items)do assert(item.args[1]~='mode','Recovery master switch still in the menu')end
