@@ -61,7 +61,9 @@ function ChatInput.new(trustSettings, trustSettingsMode)
         for regex, _ in pairs(self.handlers) do
             local matches = string.match(command, regex)
             if matches and matches:length() > 0 then
-                addon_system_error("---== WARNING ==---- GearSwap not detected. To use Trust without GearSwap, set Is GearSwap Enabled to OFF under Config > GearSwap.")
+                -- Fork (A 2026-12-11): name the command the game echoed back, so we can tell
+                -- which of Trust's commands GearSwap didn't take.
+                addon_system_error("---== WARNING ==---- GearSwap not detected. To use Trust without GearSwap, set Is GearSwap Enabled to OFF under Config > GearSwap. Command: "..tostring(command))
                 return false
             end
         end
