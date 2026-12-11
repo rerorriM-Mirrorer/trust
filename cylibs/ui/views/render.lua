@@ -7,13 +7,22 @@ function Render:onPrerender()
     return self.prerender
 end
 
+-- Number of frames rendered since Trust loaded (Flash1).
+function Render:getFrame()
+    return self.frame or 0
+end
+
 function Render.new()
     local self = setmetatable({}, Render)
 
     self.events = {}
     self.prerender = Event.newEvent()
+    -- Fork (Flash1): counts rendered frames. Bumped before any prerender action runs,
+    -- so every action in one frame sees the same number.
+    self.frame = 0
 
     self.events.prerender = windower.register_event('prerender', function()
+        self.frame = self.frame + 1
         self:onPrerender():trigger()
     end)
 

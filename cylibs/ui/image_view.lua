@@ -8,6 +8,14 @@ ImageView.__index = ImageView
 
 num_images_created = 0
 
+-- Fork (Flash1, A 2026-12-11 "white flash"): A's render trace showed every menu image
+-- being shown in the same frame its texture path was set (Confirm makes about 36 new
+-- images, Back about 19). Showing an image before its texture is loaded can draw a
+-- white box for a frame. With DeferShow on, an image whose path was just set stays
+-- hidden until the next rendered frame.
+-- Toggle: //trust menu flashfix [on|off] (this session; default on).
+ImageView.DeferShow = true
+
 ---
 -- Creates a new ImageView instance with an associated image path and identifier.
 --
@@ -79,6 +87,14 @@ function ImageView:loadImage(imagePath)
 
     self.image:path(imagePath)
     self.image:hide()
+    -- Flash1: remember the frame the texture was set in (see ImageView.DeferShow).
+    self.pathFrame = Renderer.shared():getFrame()
+end
+
+-- True while this image's texture was set during the current frame (Flash1).
+function ImageView:isWaitingForTexture()
+    return ImageView.DeferShow ~= false and self.pathFrame ~= nil
+        and Renderer.shared():getFrame() <= self.pathFrame
 end
 
 -- Handles the hover event for the ImageView.
@@ -98,6 +114,11 @@ function ImageView:layoutIfNeeded()
     local isVisible = self:isVisible() and string.len(self.image:path()) > 0
     if self.superview then
         isVisible = isVisible and self.superview:isVisible()
+    end
+    if isVisible and self:isWaitingForTexture() then
+        -- Shown by the per-frame layout (onPrerender above) one frame later.
+        isVisible = false
+        ImageView.deferredShows = (ImageView.deferredShows or 0) + 1
     end
 
     self.image:repeat_xy(self.repeatX, self.repeatY)

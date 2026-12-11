@@ -20,6 +20,7 @@ function MenuTrustCommands.new(trust, action_queue, hud)
     self:add_command('rendertrace', self.handle_render_trace, 'Record menu input (keyboard + controller) and drawing to data/menutrace-<name>.txt: //trust menu rendertrace [on|mark|save|off|status]')
     self:add_command('cursorfront', self.handle_cursor_front, 'Redraw the menu cursor on top each time it appears: //trust menu cursorfront [on|off]')
     self:add_command('trace', self.handle_trace, 'Trace menu saves: //trust menu trace [on|off|status|dump|clear]')
+    self:add_command('flashfix', self.handle_flash_fix, 'Show new menu images one frame after their picture is set (white flash fix): //trust menu flashfix [on|off]')
 
     return self
 end
@@ -82,6 +83,18 @@ function MenuTrustCommands:handle_cursor_front(_, action)
     end
     return true, string.format('Menu cursor redraw on top: %s | re-created %d times since load',
         CollectionView.cursorFront == false and 'OFF' or 'ON', CollectionView.cursorRecreated or 0)
+end
+
+-- Fork (Flash1): session toggle for ImageView.DeferShow, like cursorfront.
+function MenuTrustCommands:handle_flash_fix(_, action)
+    local ImageView = require('cylibs/ui/image_view')
+    if action == 'on' or action == 'off' then
+        ImageView.DeferShow = (action == 'on')
+    elseif action ~= nil and action ~= 'status' then
+        return false, 'Usage: //trust menu flashfix [on|off]'
+    end
+    return true, string.format('Menu white flash fix: %s | images held back one frame: %d since load',
+        ImageView.DeferShow == false and 'OFF' or 'ON', ImageView.deferredShows or 0)
 end
 
 function MenuTrustCommands:handle_trace(_, action)
