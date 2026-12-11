@@ -1,3 +1,24 @@
+## Current Development Status — 2026-12-11 (America/Chicago), List4 + Move3 + Queue1 (Test29)
+
+Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> @dd01fb6 (Menus2, Test27) -> @1a95724 (List3/Edit2 + Move2, Test28) -> 963fb46 (List4) -> 2d27eb1 (Move3) -> 7bc8a3a (Queue1) + this docs commit. installed_base: 1a95724 (Test28, installed per A 2026-12-11 13:39). Package Test29 = files changed since 1a95724.
+
+**Live (A, Test28).** Gambit lists: cursor in the list on the first entry. Confirm on an entry opens Conditions. Tags works. Movement opens on its options; otherwise looks good. Reports: in Conditions the cursor was neither in the list nor on the buttons; Tags "doesn't seem to allow edits at least on the buff condition"; Following/Recovery/Paths leave no way back to the Movement options; some lists scroll differently with controller vs keyboard; A considering larger windows for scrolling boxes.
+
+**What changed (Verified by host tests/reading).**
+- List4: Conditions list sets its cursor (row 1, or the condition just edited via returnRow) and focusOnOpen + focusOnReturn when it has conditions (empty list: cursor on Add). Confirm (DIK 28) on a condition opens the edit screen (kept as self.editConditionMenuItem, not a button) or prints why not ("Trust sets this condition..." for is_editable false; "no settings to edit" when its (inner, for Not) condition has no config items). Edit button removed: Add, Remove, Invert, Tags. getSelectedCondition and Invert guard a nil cursor. GambitSettingsMenuItem clears the Conditions returnRow when an entry is confirmed.
+- Inferred cause of the Test28 report: the list had no cursor, so Edit's enabled check found no condition and refused; the "buff condition" edit failure is most likely that.
+- Move3: MovementSettingsMenuItem column = Movement, Following, Recovery, Paths. Movement is a content-only child showing the same options editor (makeEditor), so it comes back after Following (which has no buttons with save-on-exit on and opens in place).
+- Queue1: new cylibs/actions/queue_view_model.lua (pure: label, hold_reason, snapshot, lines; ASCII only) and ui/widgets/QueueWidget.lua (Widget "Queue", TextItem rows, redraws only changed rows, refresh timer + queue start/end/queued events). ActionQueue: hold(seconds, reason) keeps hold_reason; current_action.queue_started_at; record_outcome on completion (done/failed) and on the skip path in perform_next_action (skipped). manual_input holds with 'your action', PartyChain with 'chain step'. TrustWidgets adds it as "queue" at (40, 250), width 180. Settings: widgets.queue (true), widgets.queue_next (3), merged into old files. `//trust queue [on|off|status|next <0-8>]`.
+- `_addon.build` 'Test29 (List4+Move3+Queue1)'.
+
+**Tunables.** QueueViewModel.MaxNext 3 (rows; //trust queue next), LastSeconds 6 (s), SilenceBuff 6. QueueWidget.RefreshSeconds 0.25 (s), RowHeight 14 (px), MaxChars 34, Width 180 (px).
+
+**Checks.** check_syntax (lupa lua51) PASS on 12 changed .lua files. New: condition_list_confirm_test 14, queue_view_model_test 21, queue_widget_test 10. Updated: stuck_recovery_wiring_test (Movement buttons), manual_input_test 32 (hold reasons). Full host suite (lupa luajit21, fresh runtime per file) 82 pass / 11 fail, same 11 files. Chain tests not rerun (lua5.1 not installed; party_chain only passes a reason to hold).
+
+**Not built.** Scrolling differences controller vs keyboard and larger windows (A: visuals after function). Holding reasons "out of range" and "target gone" are not detected as holds: those actions fail can_perform/validate and show as Last (skipped).
+
+**Pending.** Test29 checklist.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), List3/Edit2 + Move2 (Test28)
 
 Branch `test/menu-batch`. STACK: ... -> test/combat-page@74715b4 -> test/menu-batch@6393495 (Menus1, Test26) -> @dd01fb6 (Menus2, Test27) -> 8286c93 (List3/Edit2) -> 1234899 (Move2) + this docs commit. installed_base: dd01fb6 (Test27, installed and Live per A 2026-12-11 06:54). Package Test28 = files changed since dd01fb6.

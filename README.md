@@ -797,3 +797,11 @@ The **Conditions** list now lays out its rows to fill its box. New menu pictures
 In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull Actions), the cursor now starts **in the list on the first entry**. **Confirm on an entry opens its Conditions** straight away: the box is labelled with the entry ("Cure IV -> Ally"), the cursor starts on Add, and the buttons are Add, Remove, Invert, Edit and the new **Tags**, which opens the full editor (ability, target, tags). The list's Edit button is gone. Backing out of Conditions puts you back on the same entry. Songs also takes the cursor again when you back out of a set with Escape/Circle.
 
 **Movement** now holds **Following, Recovery and Paths** as buttons on the right of its options; they are no longer on the main menu's top level (either layout). Movement's Save and Status buttons are gone: its options save when you leave the page, and the movement receiver status is now `//trust movement status` (or just `//trust movement`).
+
+### December 11, 2026 - Conditions cursor and Confirm-to-edit, Movement button, Queue window (List4, Move3, Queue1)
+
+**Conditions** now opens with the cursor **on the first condition**. **Confirm on a condition opens its edit screen**, so the Edit button is gone (buttons: Add, Remove, Invert, Tags). A condition Trust sets for a list (for example a Buffs entry's "doesn't have this buff") or one with nothing to set says so in chat instead. Backing out of a condition's edit screen puts you back on that condition.
+
+**Movement** has a **Movement** button at the top of its column. Following opens in place under the same column; the Movement button brings the Movement options back.
+
+New **Queue** window: what Trust is doing on this character right now, the next few actions in the order they'll run, why nothing new is starting (**Holding**: off, parked, you are moving, your action, chain step, Act waiting for a fight, silenced), and what just ended (**Last**: done, failed, or skipped). It only reads the queue; it changes nothing. Drag its title to move it (saved per character). `//trust queue` prints the same in chat; `//trust queue off` / `on` hides or shows the window (saved, on by default); `//trust queue next <0-8>` sets how many waiting actions it lists (default 3).
