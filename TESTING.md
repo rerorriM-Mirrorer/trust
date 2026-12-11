@@ -1,3 +1,20 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Menus1 (Test26)
+
+Branch `test/menu-batch`. STACK: ... -> test/ward-wait@98b74c3 -> test/combat-page@74715b4 (Dummy1, Live) -> test/menu-batch (Bard1 466ba64, List2 4d54fa4, Page1 15cca48, Flash1 ca1c26f, label/README 4106769, this docs commit). installed_base: 74715b4 (Test25, Live A 2026-12-11). Package Test26 = files changed since 74715b4.
+
+**What changed (Verified by reading/host tests).**
+- Bard1: Songs is inserted first in the Bard job menu. Song Sets list opens on state.SongSet; cursor moves set the current set quietly (`SongSet:set(name, true)`, sing-loop warning once per visit) and move the check mark; Enter/Confirm (DIK 28) or a non-programmatic selection opens the set's editor. Edit and Modes buttons removed. Config page = Resing Threshold, Resing Missing Songs, Dummy Song Threshold, then AutoSongMode, AutoClarionCallMode, AutoNitroMode, AutoPianissimoMode; owner adapter (changed modes via handle_set, settings saved once); Confirm only without save-on-exit. Song editor rows: Song 1-5 then Dummy Songs; `setSaveOnExit(true)`; validator checks songs against the saved dummy list. Delete of the current set switches to Default (or the first remaining set) first.
+- List2: Conditions picker gets setNeedsLayout/layoutIfNeeded after sizing (Inferred cause: ScrollView clips rows from the previous layout's positions).
+- Page1: new `ui/settings/menus/ModesPage.lua` (settings rows then mode pickers; saves only changes). Following = distance, fan_out, auto_pause, AutoFollowMode, AutoZoneMode (no Modes button). Main-menu Pulling page = shared Distance, Delay, then AutoPullMode, AutoCampMode, PullActionMode, reloaded from the shared store on open; Config button removed. Job Pulling opens on its three modes; Modes button removed.
+- Flash1: Render counts frames; ImageView holds an image hidden in the frame its path was set and shows it next frame. `//trust menu flashfix [on|off]` (session, default ON). Tunable: ImageView.DeferShow = true.
+- `_addon.build` 'Test26 (Menus1)'.
+
+**Not built (waiting on A).** Gambit lists Confirm-on-entry: handoff has two versions (Buffs/Debuffs Conditions with cursor on Add vs every list opens Edit), marked "review before building".
+
+**Checks.** check_syntax (lupa lua51) PASS on 19 changed .lua files. New: bard_menu_test 15, modes_page_test 11, flash_fix_test 7. Updated: brd_song_slots_test (row order, save-on-exit, stored-dummy validation, list cursor/Confirm), shared_preferences_menu_test, shared_ignore_refresh_test, follow_formation_test. Full host suite (lupa luajit21, fresh runtime per file) 77 pass / 11 fail, same 11 files. Chain tests not rerun (no chain files changed; lua5.1 not installed this session).
+
+**Pending.** Test26 checklist.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Dummy1
 
 Branch `test/combat-page`. installed_base: b332ade (Test24, A 2026-12-11). Package Test25 = files changed since b332ade.
