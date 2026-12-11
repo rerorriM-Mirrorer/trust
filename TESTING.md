@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-11 (America/Chicago), List1
+
+Branch `test/combat-page`. installed_base: 6b75928 (Test23, A 2026-12-11). Package Test24 = files changed since 6b75928.
+
+**Live (A, Test23).** Loads on Cioara via `//lua u trust` then `//lua l trust` (no crash); `//lua r trust` was what crashed (XIris graphics off then too); Myrr/Clairvaux `lua r` fine. Echo Drops entries present on Cioara and Myrr (WHM sub); A removed self Silena, turned Echo Drops on for Myrr. Reports: toggling an Ailments entry jumps the list to the top; Move Up/Down past the visible rows doesn't scroll; Conditions list doesn't fill its box; Pianissimo > Jobs crash (SongSettingsMenuItem.lua:275 nil index); dummy songs can't be changed.
+
+**What changed (Verified).** PickerView:reloadKeepingPosition / scrollRowIntoView; used by GambitSettingsMenuItem Toggle and Move Up/Down, GambitConditionSettingsMenuItem Invert. Pianissimo Jobs disabled without a selected song, guarded. Build label Test24.
+
+**Dummy songs (Verified reading, not changed).** The Dummy Songs picker allows 0-3 and opens with the saved songs selected (possibly off the visible page). Adding 2 to 3 saved -> 5 -> Confirm refused ("You must select between 0 and 3 item(s).") -> nothing saved. Clear All -> Confirm path saves an empty list in brd_song_slots_test; A's report of Scop's Operetta coming back after that is Unknown -> need the chat lines shown on Confirm.
+
+**Checks.** check_syntax PASS; list_position_test 6; full suite 74 pass / 11 fail, same 11 files.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Test23 load fix
 
 Branch `test/combat-page`. installed_base: ca39214 (Test22, A 2026-12-11). Package Test23 = files changed since ca39214.
