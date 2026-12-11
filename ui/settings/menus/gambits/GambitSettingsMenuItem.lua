@@ -22,7 +22,7 @@ local GambitConditionSettingsMenuItem = require('ui/settings/menus/gambits/Gambi
 local GambitSettingsMenuItem = setmetatable({}, {__index = MenuItem })
 GambitSettingsMenuItem.__index = GambitSettingsMenuItem
 
--- Enter / controller Confirm (DIK 28) on an entry opens its Edit screen (Edit1).
+-- Enter / controller Confirm (DIK 28) on an entry opens its Conditions window (List3/Edit2).
 GambitSettingsMenuItem.ConfirmKey = 28
 
 function GambitSettingsMenuItem:onGambitChanged()
@@ -102,6 +102,9 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
         return editorStyle:hasEditPermission(self.selectedGambit, GambitEditorStyle.Permissions.Conditions)
     end, conditionTypeFilter)
     self.conditionSettingsMenuItem:setTargetTypes(S(self.conditionTargets))
+    -- Fork (Edit2): the Conditions box is titled "Ability -> Target" and opens with
+    -- the cursor on Add.
+    self.conditionSettingsMenuItem:setBoxTitle(function() return self:getSelectedGambitLabel() end)
     self.defaultGambitTags = L{}
     self.gambitChanged = Event.newEvent()
     self.gambitCreated = Event.newEvent()
@@ -151,24 +154,25 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
 
         self.gambitSettingsEditor = gambitSettingsEditor
 
-        -- Fork (Edit1, A 2026-12-11): Confirm on an entry opens its Edit screen, in every
-        -- gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pull
-        -- Actions...). The Edit button stays for now. Lists without an Edit screen, or
-        -- with nothing under the cursor, keep the old Confirm behaviour.
+        -- Fork (List3/Edit2, A 2026-12-11): Confirm on an entry opens that entry's
+        -- Conditions window straight away, in every gambit-style list (Gambits, Buffs,
+        -- Debuffs, Healing, Ailments, Nukes, Pull Actions...). The list no longer has an
+        -- Edit button; the full editor (ability, target, tags) is the Tags button inside
+        -- Conditions. Lists that never had an Edit screen keep the old Confirm.
         local baseKeyboardEvent = gambitSettingsEditor.onKeyboardEvent
         gambitSettingsEditor.onKeyboardEvent = function(view, key, pressed, flags, blocked)
             if pressed and not blocked and key == GambitSettingsMenuItem.ConfirmKey and showMenu
                     and (not view.isVisible or view:isVisible()) then
                 local cursor = view:getDelegate():getCursorIndexPath()
                 if cursor then updateCurrentGambit(cursor) end
-                local editItem = self:getChildMenuItem("Edit")
-                if editItem and self.selectedGambit then
-                    local enabled = true
-                    if type(editItem) == 'table' and editItem.isEnabled then enabled = editItem:isEnabled() end
-                    if enabled then
-                        showMenu(editItem)
-                        return true
-                    end
+                local target = self.selectedGambit and self:getEntryMenuItem()
+                if target then
+                    -- Come back to this entry (not the top) when Conditions is closed.
+                    self.returnRow = cursor and cursor.row
+                    -- The cursor starts on Add, not wherever it was left last visit.
+                    target:setMenuIndex(nil)
+                    showMenu(target)
+                    return true
                 end
             end
             return baseKeyboardEvent(view, key, pressed, flags, blocked)
@@ -176,9 +180,23 @@ function GambitSettingsMenuItem.new(trust, trustSettings, trustSettingsMode, tru
 
         -- NOTE: needed for self:showMenu(self) in order to call updateCurrentGambit
         if currentGambits:length() > 0 then
-            gambitSettingsEditor:getDelegate():setCursorIndexPath(IndexPath.new(1, 1))
-            updateCurrentGambit(IndexPath.new(1, 1))
+            -- Fork (List3): open on the first entry; coming back from an entry's
+            -- Conditions window lands on that entry again.
+            local row = self.returnRow
+            self.returnRow = nil
+            if not row or row < 1 or row > currentGambits:length() then row = 1 end
+            gambitSettingsEditor:getDelegate():setCursorIndexPath(IndexPath.new(1, row))
+            updateCurrentGambit(IndexPath.new(1, row))
+            if row > 1 and gambitSettingsEditor.scrollRowIntoView then
+                gambitSettingsEditor:scrollRowIntoView(row)
+            end
         end
+
+        -- Fork (List3, A 2026-12-11): the cursor starts in the list, on the entry,
+        -- both when the list opens and when you come back to it (Menu:showMenu and the
+        -- Escape path read these flags). An empty list leaves the cursor on Add.
+        gambitSettingsEditor.focusOnOpen = true
+        gambitSettingsEditor.focusOnReturn = true
 
         return gambitSettingsEditor
     end
@@ -223,7 +241,11 @@ end
 
 function GambitSettingsMenuItem:reloadSettings()
     self:setChildMenuItem("Add", self:getAddAbilityMenuItem())
-    self:setChildMenuItem("Edit", self:getEditGambitMenuItem())
+    -- Fork (List3/Edit2): no Edit button on the list. Confirm on an entry opens its
+    -- Conditions window, which carries a Tags button for the full editor.
+    if self.editorConfig:allowsAction("Edit") then
+        self.conditionSettingsMenuItem:setChildMenuItem("Tags", self:getEditGambitMenuItem(false))
+    end
     if self.buffTargetEditor then
         self:setChildMenuItem("Copy", self:getCopyGambitMenuItem())
         self:setChildMenuItem("Remove", self:getRemoveAbilityMenuItem())
@@ -386,12 +408,53 @@ function GambitSettingsMenuItem:getAddAbilityMenuItem()
     return addMenu
 end
 
-function GambitSettingsMenuItem:getEditGambitMenuItem()
-    local editGambitMenuItem = MenuItem.new(L{
+---
+-- Fork (List3/Edit2): the menu that Confirm on an entry opens. This is the entry's
+-- Conditions window when its conditions may be edited, otherwise the full editor
+-- (Tags). Nil when the list has no Edit screen at all (Confirm keeps its old use).
+--
+function GambitSettingsMenuItem:getEntryMenuItem()
+    if not self.editorConfig:allowsAction("Edit") then
+        return nil
+    end
+    local conditions = self.conditionSettingsMenuItem
+    if conditions and conditions:isEnabled() then
+        return conditions
+    end
+    local tags = conditions and conditions:getChildMenuItem("Tags")
+    if tags and tags:isEnabled() then
+        return tags
+    end
+    return nil
+end
+
+---
+-- Fork (Edit2): "Ability -> Target" label for the Conditions box of the selected entry.
+--
+function GambitSettingsMenuItem:getSelectedGambitLabel()
+    local gambit = self.selectedGambit
+    if not gambit then return nil end
+    local ok, abilityName = pcall(function() return gambit:getAbility():get_localized_name() end)
+    if not ok or not abilityName then abilityName = "?" end
+    local target = gambit.getAbilityTarget and gambit:getAbilityTarget() or gambit.target or "?"
+    return string.format("%s -> %s", tostring(abilityName), tostring(target))
+end
+
+---
+-- Full editor for the selected entry. Called with includeConditions false for the
+-- Tags button inside Conditions (no Conditions button there, so the two screens
+-- don't nest inside each other).
+--
+function GambitSettingsMenuItem:getEditGambitMenuItem(includeConditions)
+    if includeConditions == nil then includeConditions = true end
+    local editButtons = L{
         ButtonItem.localized('Confirm', i18n.translate('Button_Confirm')),
         ButtonItem.default('Edit', 18),
-        ButtonItem.default('Conditions', 18),
-    }, {}, function(_, _, showMenu)
+    }
+    if includeConditions then
+        editButtons:append(ButtonItem.default('Conditions', 18))
+    end
+    local editGambitMenuItem = MenuItem.new(editButtons, {}, function(_, _, showMenu)
         local abilitiesByTargetType = self:getAbilitiesByTargetType()
         local gambitEditor = GambitSettingsEditor.new(self.selectedGambit, self.trustSettings, self.trustSettingsMode, abilitiesByTargetType, self.conditionTargets, showMenu, Gambit.Tags.AllTags:filter(function(t) return not self.gambitTagBlacklist:contains(t)  end), function(ability, index)
             return self.editorConfig:getItemDescription(ability, index) or ability:get_localized_name()
@@ -441,7 +504,9 @@ function GambitSettingsMenuItem:getEditGambitMenuItem()
     end)
 
     editGambitMenuItem:setChildMenuItem("Edit", editAbilityMenuItem)
-    editGambitMenuItem:setChildMenuItem("Conditions", self.conditionSettingsMenuItem)
+    if includeConditions then
+        editGambitMenuItem:setChildMenuItem("Conditions", self.conditionSettingsMenuItem)
+    end
 
     return editGambitMenuItem
 end

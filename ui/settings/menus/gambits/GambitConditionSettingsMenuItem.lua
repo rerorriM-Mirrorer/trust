@@ -5,6 +5,7 @@ local FFXIFastPickerView = require('ui/themes/ffxi/FFXIFastPickerView')
 local IndexPath = require('cylibs/ui/collection_view/index_path')
 local FFXIClassicStyle = require('ui/themes/FFXI/FFXIClassicStyle')
 local FFXIPickerView = require('ui/themes/ffxi/FFXIPickerView')
+local Frame = require('cylibs/ui/views/frame')
 local MenuItem = require('cylibs/ui/menu/menu_item')
 local MultiPickerConfigItem = require('ui/settings/editors/config/MultiPickerConfigItem')
 local TextStyle = require('cylibs/ui/style/text_style')
@@ -54,7 +55,23 @@ function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enab
             return description, condition:is_editable()
         end)
 
-        local editConditionsView = FFXIPickerView.withConfig(L{ configItem }, false, FFXIClassicStyle.WindowSize.Editor.ConfigEditor, TextStyle.Default.TextSmall)
+        -- Fork (Edit2, A 2026-12-11): opened from a gambit list, the box carries an
+        -- "Ability -> Target" label and the cursor starts on Add (the list doesn't take
+        -- focus on open; Left still moves into it).
+        local boxTitle = self.boxTitle and self.boxTitle() or nil
+        local editConditionsView
+        if boxTitle then
+            local viewSize = FFXIClassicStyle.WindowSize.Editor.ConfigEditor
+            editConditionsView = FFXIPickerView.new(L{ configItem }, false, viewSize, "", nil, nil, TextStyle.Default.TextSmall)
+            local background = editConditionsView:getBackgroundImageView()
+            if background and background.setTitle then
+                background:setTitle(boxTitle, Frame.new(0, 0, viewSize.width, 0))
+                background:setNeedsLayout()
+                background:layoutIfNeeded()
+            end
+        else
+            editConditionsView = FFXIPickerView.withConfig(L{ configItem }, false, FFXIClassicStyle.WindowSize.Editor.ConfigEditor, TextStyle.Default.TextSmall)
+        end
         editConditionsView:setShouldRequestFocus(conditions:length() > 0)
         editConditionsView:setAllowsCursorSelection(true)
 
@@ -260,6 +277,14 @@ end
 function GambitConditionSettingsMenuItem:setTargetTypes(targetTypes)
     self.targetTypes = targetTypes or Condition.TargetType.AllTargets
     self:setChildMenuItem("Add", self:getAddConditionMenuItem(self))
+end
+
+---
+-- Fork (Edit2): sets a function returning the label drawn on the Conditions box
+-- (e.g. "Cure IV -> Ally"), or nil for no label.
+--
+function GambitConditionSettingsMenuItem:setBoxTitle(boxTitle)
+    self.boxTitle = boxTitle
 end
 
 ---

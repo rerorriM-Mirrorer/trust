@@ -257,6 +257,14 @@ function Menu:onKeyboardEvent(key, pressed, flags, blocked)
                 if removed then
                     removed:setMenuIndex(nil)
                 end
+                -- Fork (List3, A 2026-12-11): a list marked focusOnReturn (Songs, gambit
+                -- lists) takes the cursor again when Escape/Circle brings you back to it,
+                -- as Menu:showMenu already does for the other ways back.
+                local returned = self.contentViewStack:getCurrentView()
+                if returned and returned.focusOnReturn and returned.focusOnOpen and not returned.destroyed
+                        and returned:getDelegate():getCursorIndexPath() then
+                    returned:requestFocus()
+                end
             else
                 self.viewStack:dismiss()
                 self.menuItemStack = L{}

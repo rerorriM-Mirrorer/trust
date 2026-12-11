@@ -299,6 +299,21 @@ check(not dispatchMenu:focusOptionsEditor() and focusCount==1,'chat keeps focus 
 dispatchMenu.isChatOpen=false;activeEditor.canSaveOnExit=function() return false end
 check(not dispatchMenu:focusOptionsEditor() and focusCount==1,'command/profile/structural forms keep original focus')
 
+-- List3: Escape back to a focusOnReturn list puts the cursor in the list again.
+local realInput=Keyboard.input
+Keyboard.input=function() return {getKey=function() return 'Escape' end} end
+local listFocus=0
+activeEditor={focusOnOpen=true,focusOnReturn=true,requestFocus=function() listFocus=listFocus+1 end,
+    getDelegate=function() return {getCursorIndexPath=function() return {section=1,row=2} end} end}
+dispatchMenu.menuItemStack=L{root,{setMenuIndex=function() end}}
+dispatchMenu:onKeyboardEvent(1,true,0,false)
+check(listFocus==1 and dispatchMenu.menuItemStack:length()==1,'Escape back to a focusOnReturn list focuses it')
+activeEditor.focusOnReturn=nil
+dispatchMenu.menuItemStack=L{root,{setMenuIndex=function() end}}
+dispatchMenu:onKeyboardEvent(1,true,0,false)
+check(listFocus==1,'Escape back to an ordinary view leaves the cursor in the menu column')
+Keyboard.input=realInput
+
 -- Exercise the actual Modes menu adapter: selected set and live-mode conflicts.
 package.loaded['ui/settings/editors/config/ConfigEditor']=ConfigEditor
 package.preload['cylibs/ui/collection_view/items/button_item']=function()
