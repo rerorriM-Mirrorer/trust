@@ -775,3 +775,7 @@ The **Movement** menu has two new rows at the bottom. **Measure from body edges*
 ### December 11, 2026 - Menu trace save fix
 
 `//trust menu rendertrace save` (and `off`, which also saves) now writes the trace in small pieces instead of building it all in memory first, which failed with "not enough memory" on long captures.
+
+### December 11, 2026 - Silence, Echo Drops, Mirror 0, chain timing (Silence1)
+
+Trust no longer tries spells while silenced. On Summoner it also leaves the avatar alone (no summon, release or ward swap) and won't start Elemental Siphon until silence wears off. WHM and SCH Ailments get **Self: Silence > Echo Drops**, off by default; turn it on to use Echo Drops when you have some. Mirror Distance can go down to 0 (bodies touching with "Measure from body edges" on). Party skillchain steps now fire as soon as the window opens; `//trust chain grace <seconds>` sets a delay if you want one. The "GearSwap not detected" warning now shows the command that triggered it.

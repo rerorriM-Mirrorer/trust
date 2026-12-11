@@ -1,3 +1,17 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Silence1 batch
+
+Branch `test/combat-page`. STACK: ... -> test/ward-wait@98b74c3 -> test/combat-page (Combat1 ec1b25b, Move1 4ffde97, trace save 41e91f8, this batch). installed_base: 41e91f8 (Test21, A 2026-12-11). Package Test22 = files changed since 41e91f8.
+
+**Live (A, Test21).** Cioara reload did not crash with XIris graphics off (Myrr/Clairvaux already off). Edges look good (Myrr Mirror beside Cioara on Flank, no overlap). Move Priority High set on all three, working so far. Replace Avatar Off solved "avatar replaced immediately". Rendertrace saved (Cioara): no untextured shows; all 1584 shows happen the frame the texture path is set on new images (Confirm ~36, Back ~19 new images; gaps up to 0.24 s) -> white flash candidate.
+
+**What changed (Verified).** Spell default conditions include silence. SMN: check_avatar and start_siphon return while silenced (is_silenced); BloodPactWard default conditions: not silenced OR ward avatar already out. WHM/SCH defaults + Migration_Fork_EchoDrops1: Self silence -> UseItem Echo Drops (ItemCount >= 1), disabled, inserted before self Silena. MirrorDistance min 0; combat_distance.effective floors at MinimumCentre 0.2. Chain grace default 0, saved files bumped once via timing_version (not a default), `//trust chain grace <0-3>`. GearSwap warning appends the echoed command. `_addon.build` 'Test22 (Silence1)'.
+
+**Not changed.** Dummy songs: the picker already allows 0 and the save path works in brd_song_slots_test; cause of A's "cleared dummy songs still show" Unknown, need where it shows.
+
+**Checks.** check_syntax PASS (14 files), luac5.1 -p on migrations/chain files; silence_batch_test 18; planner 32; coordinator 31 (grace test updated); full suite 73 pass / 11 fail, same 11 files.
+
+**Pending.** Test22 checklist. **Inferred:** UseItem works under StatusRemover like the library item gambits.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), rendertrace save
 
 Branch `test/combat-page` (Move1 4ffde97 + this). installed_base: ec1b25b (Test19). Package Test21 = files changed since ec1b25b (Move1 + this; supersedes Test20, which was not installed).
