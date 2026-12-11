@@ -2,6 +2,8 @@ _addon.author = 'Cyrite'
 _addon.commands = {'Trust','trust'}
 _addon.name = 'Trust'
 _addon.version = '17.7.3'
+-- Fork: package label, bumped with every test package (A 2026-12-11). Shown by //trust version.
+_addon.build = 'Test20 (Move1)'
 _addon.release_notes = ""
 _addon.release_url = "https://github.com/cyritegamestudios/trust/releases"
 _addon.start_time = os.time()
@@ -28,7 +30,7 @@ end
 function load_user_files(main_job_id, sub_job_id)
 	local start_time = os.clock()
 
-	addon_system_message("Loaded Trust v".._addon.version)
+	addon_system_message("Loaded Trust v".._addon.version..(_addon.build and (" ".._addon.build) or ""))
 
 	local blacklisted_addons = L{}
 	for addon_name in L{ 'ata', 'ATA' }:it() do

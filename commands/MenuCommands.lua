@@ -50,7 +50,7 @@ function MenuTrustCommands:handle_status()
     local controllerStatus=controller and string.format('%s, accepted %d, rejected %d',controller.mode or 'closed',controller.accepted,controller.rejected) or 'unavailable'
     local loaded, CollectionView = pcall(require, 'cylibs/ui/collection_view/collection_view')
     if not loaded then CollectionView = {} end
-    return true, string.format('Menu controller Test 1 | explicit open: true | save on exit: %s | adjacent: %s | IJKL: %s | editor: %s | controller: %s | cursor on top: %s, re-created %d times',
+    return true, string.format((_addon and _addon.build or 'Trust')..' | explicit open: true | save on exit: %s | adjacent: %s | IJKL: %s | editor: %s | controller: %s | cursor on top: %s, re-created %d times',
         tostring(MenuPreferences.get('save_on_exit')), tostring(MenuPreferences.get('adjacent')),
         tostring(MenuPreferences.get('ijkl')), editorStatus,controllerStatus,
         CollectionView.cursorFront == false and 'off' or 'on', CollectionView.cursorRecreated or 0)

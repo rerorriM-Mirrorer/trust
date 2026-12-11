@@ -225,7 +225,7 @@ function GeneralTrustCommands:handle_version()
     local success = true
     local message
 
-    addon_system_message("Trust v".._addon.version..".")
+    addon_system_message("Trust v".._addon.version..(_addon.build and (" ".._addon.build) or "")..".")
 
     return success, message
 end
