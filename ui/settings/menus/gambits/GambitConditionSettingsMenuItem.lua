@@ -206,7 +206,12 @@ function GambitConditionSettingsMenuItem:getInvertConditionMenuItem()
             --self:getSelectedCondition().targetType = self:getS
             --self.conditions[self.editConditionsView:getDelegate():getCursorIndexPath().row] = GambitCondition.new(editedCondition, self:getSelectedCondition():getTargetType())
 
-            self.editConditionsView:reload()
+            -- Fork (List1): keep the inverted condition in view.
+            if self.editConditionsView.reloadKeepingPosition then
+                self.editConditionsView:reloadKeepingPosition()
+            else
+                self.editConditionsView:reload()
+            end
 
             self.trustSettings:saveSettings(true)
         end

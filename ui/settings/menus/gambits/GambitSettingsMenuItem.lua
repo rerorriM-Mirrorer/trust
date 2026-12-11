@@ -476,7 +476,12 @@ function GambitSettingsMenuItem:getToggleMenuItem()
 
             self.trustSettings:saveSettings(true)
 
-            self.gambitSettingsEditor:reload()
+            -- Fork (List1): stay on the toggled entry instead of jumping to the top.
+            if self.gambitSettingsEditor.reloadKeepingPosition then
+                self.gambitSettingsEditor:reloadKeepingPosition()
+            else
+                self.gambitSettingsEditor:reload()
+            end
         end
     end, self:getTitleText(), "Temporarily enable or disable the selected "..self.editorConfig:getDescription().." until the addon reloads.", false, function()
         if self.selectedGambit then
@@ -511,6 +516,10 @@ function GambitSettingsMenuItem:getMoveUpGambitMenuItem()
                     self.gambitSettingsEditor:getDelegate():setCursorIndexPath(newIndexPath)
                 end
                 self.gambitSettingsEditor:getDelegate():selectItemAtIndexPath(newIndexPath)
+                -- Fork (List1): follow the moved entry when it leaves the visible rows.
+                if self.gambitSettingsEditor.scrollRowIntoView then
+                    self.gambitSettingsEditor:scrollRowIntoView(newIndexPath.row)
+                end
             end
         end
     end, self:getTitleText(), "Move the selected "..self.editorConfig:getDescription().." up. "..self.editorConfig:getDescription(true).." get evaluated in order.",  false, function()
@@ -541,6 +550,10 @@ function GambitSettingsMenuItem:getMoveDownGambitMenuItem()
                     self.gambitSettingsEditor:getDelegate():setCursorIndexPath(newIndexPath)
                 end
                 self.gambitSettingsEditor:getDelegate():selectItemAtIndexPath(newIndexPath)
+                -- Fork (List1): follow the moved entry when it leaves the visible rows.
+                if self.gambitSettingsEditor.scrollRowIntoView then
+                    self.gambitSettingsEditor:scrollRowIntoView(newIndexPath.row)
+                end
             end
         end
     end, self:getTitleText(), "Move the selected "..self.editorConfig:getDescription().." down. "..self.editorConfig:getDescription(true).." get evaluated in order.", false, function()

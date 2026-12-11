@@ -160,6 +160,51 @@ function PickerView:reload()
     end
 end
 
+-------
+-- Fork (List1, A 2026-12-11): reload but keep the scroll position, cursor row and selected
+-- row, so toggling an entry in a long list (Ailments, Buffs) doesn't jump back to the top.
+function PickerView:reloadKeepingPosition()
+    local offset = self:getContentOffset()
+    local offsetX, offsetY = offset and offset.x or 0, offset and offset.y or 0
+    local cursor = self:getDelegate():getCursorIndexPath()
+    local selected = L(self:getDelegate():getSelectedIndexPaths() or L{})[1]
+    self:reload()
+    local rows = self:getDataSource():numberOfItemsInSection(1)
+    if rows == 0 then return end
+    self:setContentOffset(offsetX, offsetY)
+    local function clamp(indexPath)
+        if indexPath == nil then return nil end
+        return IndexPath.new(indexPath.section, math.min(indexPath.row, rows))
+    end
+    if selected then self:getDelegate():selectItemAtIndexPath(clamp(selected)) end
+    if cursor then self:getDelegate():setCursorIndexPath(clamp(cursor)) end
+end
+
+-------
+-- Fork (List1): scroll just enough that `row` (section 1) is on screen. Used when Move
+-- Up/Down carries the selected entry past the visible part of the list.
+-- Rows are getScrollDelta() tall (16); the list's top offset is 8 (see ScrollView:scrollBack).
+function PickerView:scrollRowIntoView(row)
+    local ScrollView = require('cylibs/ui/scroll_view/scroll_view')
+    local delta = self:getScrollDelta()
+    local padding = self:getPadding()
+    local visibleRows = math.max(1, math.floor((self:getSize().height - padding.top - padding.bottom) / delta))
+    for _ = 1, 200 do
+        local firstVisible = math.floor((8 - self:getContentOffset().y) / delta) + 1
+        if row < firstVisible then
+            local before = self:getContentOffset().y
+            ScrollView.scrollBack(self)
+            if self:getContentOffset().y == before then return end
+        elseif row > firstVisible + visibleRows - 1 then
+            local before = self:getContentOffset().y
+            ScrollView.scrollForward(self)
+            if self:getContentOffset().y == before then return end
+        else
+            return
+        end
+    end
+end
+
 function PickerView:setConfigItems(configItems)
     self.configItems = configItems:filter(function(configItem)
         return configItem:getAllValues():length() > 0
