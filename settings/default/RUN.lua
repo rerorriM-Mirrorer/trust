@@ -20,7 +20,7 @@ return {
             }
         },
         CombatSettings = {
-            Distance = 2,
+            Distance = 0,
             EngageDistance = 30,
             MirrorDistance = 0.5,
         },
