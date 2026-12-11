@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-11 (America/Chicago), Test23 load fix
+
+Branch `test/combat-page`. installed_base: ca39214 (Test22, A 2026-12-11). Package Test23 = files changed since ca39214.
+
+**Live (A, Test22).** Trust failed to load on Cioara: `cylibs/battle/abilities/blood_pact_ward.lua:49 attempt to index global 'ConditionalCondition'`; opening the menu then gave `trust.lua:861 attempt to index global 'hud'`. Separately: with XIris graphics off, a Trust reload again crashed only Cioara's client (Myrr, Clairvaux fine) -> XIris graphics ruled out as the sole cause; Unknown.
+
+**What changed (Verified).** BloodPactWard:get_default_conditions requires Condition, ConditionalCondition, NotCondition, HasBuffsCondition, HasPetCondition locally (ConditionalCondition is never a global; every other user requires it). Scan: no other file uses ConditionalCondition without a local require. Build label Test23.
+
+**Checks.** check_syntax PASS; silence_batch_test 19.
+
+**Pending.** Test22 checklist on Test23.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Silence1 batch
 
 Branch `test/combat-page`. STACK: ... -> test/ward-wait@98b74c3 -> test/combat-page (Combat1 ec1b25b, Move1 4ffde97, trace save 41e91f8, this batch). installed_base: 41e91f8 (Test21, A 2026-12-11). Package Test22 = files changed since 41e91f8.
