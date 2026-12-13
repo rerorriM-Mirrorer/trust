@@ -15,7 +15,25 @@ function TargetMismatchCondition.new(target_index)
     return self
 end
 
+-- Fork (Target1, A 2026-12-13): on the party's leader (the character that assists
+-- itself), your own target choice wins: Trust doesn't re-engage its old target when you
+-- switch. Followers still snap to the leader's target. Tunable: false = old behaviour.
+TargetMismatchCondition.LeaderChoosesTarget = true
+
+function TargetMismatchCondition.is_leader()
+    local ok, leader = pcall(function()
+        local party = player.party
+        local assist = party and party:get_assist_target()
+        local me = windower.ffxi.get_player()
+        return assist ~= nil and me ~= nil and assist:get_id() == me.id
+    end)
+    return ok and leader == true
+end
+
 function TargetMismatchCondition:is_satisfied(target_index)
+    if TargetMismatchCondition.LeaderChoosesTarget and TargetMismatchCondition.is_leader() then
+        return false
+    end
     local target = player.trust.main_job:get_target()
 
     local current_target = windower.ffxi.get_mob_by_target('t')
