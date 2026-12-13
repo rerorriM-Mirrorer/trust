@@ -853,7 +853,8 @@ function coordinator:holding()
     for i = plan.index, #plan.steps do
         local step = plan.steps[i]
         if step.member == me then
-            return not (i == plan.index and plan.started)
+            -- Queue5: the step too, so the Queue window can name it.
+            return not (i == plan.index and plan.started), step
         end
     end
     return false

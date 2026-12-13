@@ -48,9 +48,9 @@ ops = {}
 lines = { 'Now: Cure IV > Myrr (1s)', 'Next: Protect', 'Holding: silenced', 'Last: Dia > Crab (skipped)' }
 widget:refresh()
 assert(table.concat(ops, ',') == 'update1,add2,add3,add4', table.concat(ops, ','))
-assert(rows[1].text == 'Cure IV > Myrr (1s)' and rows[1].style.color == 'white', 'Queue4: Now without label, white')
-assert(rows[2].text == 'Protect' and rows[2].style.color == 'yellow', 'Queue4: Next without label, soft yellow')
-assert(rows[3].style.color == 'red' and rows[4].style.color == 'grey', 'Holding soft red, Last grey')
+assert(rows[1].text == 'Cure IV > Myrr (1s)' and rows[1].style.color == 'yellow', 'Queue5: Now without label, soft yellow')
+assert(rows[2].text == 'Protect' and rows[2].style.color == 'white', 'Queue5: Next without label, white')
+assert(rows[3].style.color == 'white' and rows[4].style.color == 'grey', 'Holding white, Last grey')
 ops = {}; widget:refresh()
 assert(#ops == 0, 'unchanged text draws nothing')
 lines = { 'Now: Cure IV > Myrr (2s)', 'Next: Protect' }
@@ -62,7 +62,7 @@ assert(#rows[1].text == QueueWidget.MaxChars and rows[1].text:sub(-2) == '..', '
 -- Same text, new colour (Next -> Now) is still redrawn.
 lines = { 'Now: Dia', 'Next: Haste' }; widget:refresh()
 lines = { 'Now: Haste' }; ops = {}; widget:refresh()
-assert(rows[1].text == 'Haste' and rows[1].style.color == 'white' and table.concat(ops, ',') == 'update1,remove2', table.concat(ops, ','))
+assert(rows[1].text == 'Haste' and rows[1].style.color == 'yellow' and table.concat(ops, ',') == 'update1,remove2', table.concat(ops, ','))
 
 widget:setEnabled(false)
 assert(visible == false and not running, 'off hides and stops')
@@ -76,7 +76,7 @@ windower = { trust = { queue_share = { rows = function(_, own)
 lines = { 'Now: Dia > Crab' }
 widget:refresh()
 assert(rows[1].text == 'Cioara' and rows[1].style.color == 'blue', 'own name row')
-assert(rows[2].text == 'Dia > Crab' and rows[2].style.color == 'white')
+assert(rows[2].text == 'Dia > Crab' and rows[2].style.color == 'yellow')
 assert(rows[3].style.color == 'blue' and rows[5].style.color == 'grey' and rows[6].style.color == 'grey', 'name / stale / more colours')
 -- A share that errors leaves the window on its own rows.
 windower.trust.queue_share = { rows = function() error('boom') end }

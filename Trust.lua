@@ -14,6 +14,7 @@ local controller_menu
 local control_publish
 local queue_share
 local queue_share_event
+local action_trace_event
 local movement_receiver
 local widget_autohide
 local widget_autohide_events
@@ -525,6 +526,14 @@ function load_ui()
         can_send=function() local m=ipc_mode(); return m=='All' or m=='Send' end,
         can_receive=function() local m=ipc_mode(); return m=='All' or m=='Receive' end})
     queue_share_event=windower.register_event('ipc message',function(message) queue_share:receive(message) end)
+    -- Fork (Queue5): //trust queue debug records this character's and its pet's action packets.
+    if action_trace_event then windower.unregister_event(action_trace_event) end
+    action_trace_event=windower.register_event('action',function(act)
+        local trace=require('cylibs/actions/action_trace')
+        if not trace.enabled then return end
+        local p=windower.ffxi.get_player();local pet=windower.ffxi.get_mob_by_target('pet')
+        trace.record(act,p and p.id,pet and pet.id)
+    end)
     windower.trust.queue_share=queue_share
     -- xivcrossbar Trust toggle slots read this character's control state.
     if control_publish then control_publish:close() end
@@ -951,6 +960,7 @@ function unloaded()
     if control_publish then control_publish:close();control_publish=nil end
     if queue_share then queue_share:close();queue_share=nil end
     if queue_share_event then windower.unregister_event(queue_share_event);queue_share_event=nil end
+    if action_trace_event then windower.unregister_event(action_trace_event);action_trace_event=nil end
     windower.trust.queue_share=nil
     if user_events then
         for _,event in pairs(user_events) do
@@ -1079,6 +1089,14 @@ windower.register_event('prerender', function()
     if control_publish then control_publish:tick() end
     if queue_share then queue_share:tick() end
     if movement_receiver then movement_receiver:tick() end
+    -- Fork (Move5): combat positioning comes back after the stick (engaged, standing still).
+    if action_queue then
+        require('cylibs/movement/resume_positioning').tick(action_queue,{
+            enabled=function() return require('cylibs/movement/movement_settings').resume_positioning() end,
+            engaged=function() local p=windower.ffxi.get_player(); return p and p.status==1 end,
+            position=function() local m=windower.ffxi.get_mob_by_target('me'); return m and {m.x,m.y} end,
+            clock=os.clock})
+    end
     if widget_autohide then widget_autohide:tick() end
     if autorun_monitor then autorun_monitor:update() end
     local shared=require('settings/shared_preferences').poll()

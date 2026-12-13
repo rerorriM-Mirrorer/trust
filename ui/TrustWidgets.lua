@@ -50,6 +50,7 @@ function TrustWidgets:init()
     local QueueViewModel = require('cylibs/actions/queue_view_model')
     QueueViewModel.MaxNext = tonumber(widgetSettings.queue_next) or QueueViewModel.MaxNext
     local QueueWidget = require('ui/widgets/QueueWidget')
+    QueueWidget.PartyView = widgetSettings.queue_view == 'full' and 'full' or 'compact'
     local queueWidget = QueueWidget.new(Frame.new(40, 250, QueueWidget.Width, 60), self.actionQueue, widgetSettings.queue ~= false)
     self.widgetManager:addWidget(queueWidget, "queue")
 

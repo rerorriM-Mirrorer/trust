@@ -19,7 +19,11 @@
 local QueueViewModel = {}
 
 -- Tunables (E6). Changed live with //trust queue next <n>.
-QueueViewModel.MaxNext = 3        -- waiting actions listed under Now (rows)
+-- Queue5 (A 2026-12-13): the own block is Rows rows under Now/Holding: waiting actions
+-- first, then the most recent finished ones (at least one unless the queue is full).
+QueueViewModel.MaxNext = 5        -- waiting actions listed (rows); the queue holds 5
+QueueViewModel.Rows = 5           -- rows under Now/Holding: waiting + recent Last
+QueueViewModel.History = 5        -- finished actions remembered
 -- Queue4 (A 2026-12-13): Last stays until the next action ends (math.huge = never fades).
 QueueViewModel.LastSeconds = math.huge  -- s the Last row stays after an action ends
 QueueViewModel.SilenceBuff = 6    -- buff id of Silence
@@ -74,7 +78,22 @@ function QueueViewModel.label(action, env)
         text = ok and value or nil
     end
     text = ascii(text or 'Action')
-    if action.manual then text = text..' (yours)' end
+    -- Queue5: moves say where and how far: "Move > Crab 3.2y" / "Flank > Crab 3.2y".
+    local kind = ''
+    if action.gettype then
+        local ok, value = pcall(function() return action:gettype() end)
+        kind = ok and tostring(value or '') or ''
+    end
+    if kind:find('^flankrun') or kind:find('^runto') then
+        text = kind:find('^flank') and 'Flank' or 'Move'
+        local index = action.target_index
+        local target = index and target_name(action, env)
+        local mob = index and env.mob_by_index(index)
+        if target then text = text..' > '..target end
+        if mob and mob.distance then text = string.format('%s %.1fy', text, math.sqrt(mob.distance)) end
+        return text
+    end
+    if action.manual then text = text..' (Yours)' end
     if not text:find('>', 1, true) then
         local target = target_name(action, env)
         if target and target ~= 'Self' then text = text..' > '..target end
@@ -119,7 +138,8 @@ function QueueViewModel.hold_reason(queue, env)
     -- //trust queue status reports it instead.
     local now = env.clock()
     if queue.hold_until and now < queue.hold_until then
-        return string.format('%s %.1fs', queue.hold_reason or 'hold', queue.hold_until - now)
+        -- Queue5: "for Skillchain: Predator Claws" / "your action" (no seconds).
+        return queue.hold_reason or 'hold'
     end
     if queue.control_state == 'Act' and not queue.act_open then
         return 'Act: waiting for a fight'
@@ -146,6 +166,9 @@ function QueueViewModel.snapshot(queue, env)
     if current then
         local started = current.queue_started_at
         result.now = { label = QueueViewModel.label(current, env), seconds = started and math.max(0, now - started) or nil }
+    elseif queue.manual_now and queue.hold_until and now < queue.hold_until then
+        -- Queue5: your own action went straight to the game; show it as the current one.
+        result.now = { label = queue.manual_now.label..' (Yours)', seconds = math.max(0, now - queue.manual_now.at) }
     end
     local count = 0
     for waiting in queue.queue:it() do
@@ -155,9 +178,16 @@ function QueueViewModel.snapshot(queue, env)
     end
     result.waiting = queue.queue:length()
     result.hold = QueueViewModel.hold_reason(queue, env)
+    if result.hold == 'your action' and result.now then result.hold = nil end
     local last = queue.last_outcome
     if last and now - last.at <= QueueViewModel.LastSeconds then
         result.last = { label = last.label, result = last.result, age = now - last.at }
+    end
+    -- Queue5: recent finished actions, newest first.
+    result.history = {}
+    for i, outcome in ipairs(queue.last_outcomes or (last and { last }) or {}) do
+        if i > QueueViewModel.History then break end
+        result.history[i] = { label = outcome.label, result = outcome.result }
     end
     return result
 end
@@ -174,13 +204,25 @@ function QueueViewModel.lines(snapshot)
         local seconds = snapshot.now.seconds and string.format(' (%.0fs)', snapshot.now.seconds) or ''
         lines[#lines + 1] = 'Now: '..snapshot.now.label..seconds
     end
-    if snapshot.hold then lines[#lines + 1] = 'Holding: '..snapshot.hold end
+    if snapshot.hold then
+        -- "Holding for Skillchain: Predator Claws", otherwise "Holding: <reason>".
+        lines[#lines + 1] = snapshot.hold:find('^for ') and ('Holding '..snapshot.hold) or ('Holding: '..snapshot.hold)
+    end
     if not snapshot.now and not snapshot.hold then lines[#lines + 1] = 'Now: -' end
     for i, label in ipairs(snapshot.next) do
         lines[#lines + 1] = 'Next: '..label
     end
     local more = (snapshot.waiting or 0) - #snapshot.next
     if more > 0 then lines[#lines + 1] = string.format('  +%d more', more) end
+    -- Queue5: fill the block with recent finished actions (at least one unless full).
+    if snapshot.history then
+        local room = math.max(QueueViewModel.Rows - #snapshot.next, #snapshot.next >= QueueViewModel.Rows and 0 or 1)
+        for i = 1, math.min(room, #snapshot.history) do
+            local h = snapshot.history[i]
+            lines[#lines + 1] = 'Last: '..h.label..' ('..h.result..')'
+        end
+        return lines
+    end
     if snapshot.last then lines[#lines + 1] = 'Last: '..snapshot.last.label..' ('..snapshot.last.result..')' end
     return lines
 end

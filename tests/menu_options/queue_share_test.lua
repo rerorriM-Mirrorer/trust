@@ -71,4 +71,10 @@ cioara.share:receive(myrr.sent[1]); myrr.assist = 'Clairvaux'; myrr.now = 99; my
 cioara.share:receive(myrr.sent[#myrr.sent])
 check(not cioara.share:is_leader(), 'assist moved away')
 
+-- Queue5: full party view keeps every row; compact keeps Now and Holding.
+local leader, f = client('Cioara', 'Cioara'), client('Myrr', 'Cioara')
+f.lines = { 'Now: Haste > Cioara (2s)', 'Holding for Skillchain: Predator Claws', 'Next: Protect', 'Last: Dia > Crab (Done)' }
+f.share:tick(); leader.share:receive(f.sent[1])
+check(table.concat(leader.share:rows({ 'Now: -' }), '|') == 'Cioara|Now: -|Myrr|Now: Haste > Cioara|Holding for Skillchain: Predator Claws', 'compact keeps the Skillchain hold')
+check(table.concat(leader.share:rows({ 'Now: -' }, true), '|') == 'Cioara|Now: -|Myrr|Now: Haste > Cioara|Holding for Skillchain: Predator Claws|Next: Protect|Last: Dia > Crab (Done)', 'full keeps every row')
 print('queue_share_test: '..checks..' checks passed')

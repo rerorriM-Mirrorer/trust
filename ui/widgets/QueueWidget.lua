@@ -28,18 +28,19 @@ QueueWidget.__index = QueueWidget
 -- Tunables (E6)
 QueueWidget.RefreshSeconds = 0.25   -- s between redraw checks (rows redraw only when text changes)
 QueueWidget.RowHeight = 14          -- px per row
-QueueWidget.MaxChars = 34           -- longer rows are cut with ".." so they stay inside the box
-QueueWidget.Width = 180             -- px
+QueueWidget.MaxChars = 40           -- longer rows are cut with ".." so they stay inside the box
+QueueWidget.Width = 210             -- px (Queue5: was 180)
+QueueWidget.PartyView = 'compact'   -- 'compact' (Now/Holding) or 'full' (every row); //trust queue view
 
 local function style(color)
     return TextStyle.new(Color.clear, Color.clear, "Arial", 8, color, Color.lightGrey,
         0, 0, Color.clear, false, Color.yellow, false)
 end
--- Queue4 (A 2026-12-13): running action white, queued actions the menu's soft
--- yellow-white (its "selected" colour), Holding soft red, Last and Idle grey.
-QueueWidget.Text = style(Color.white)
-QueueWidget.NextText = style(Color.yellow)
-QueueWidget.HoldText = style(Color.red)
+-- Queue5 (A 2026-12-13): running action in the menu's soft yellow-white (its "selected"
+-- colour), queued actions and Holding white, Last and Idle grey.
+QueueWidget.Text = style(Color.yellow)
+QueueWidget.NextText = style(Color.white)
+QueueWidget.HoldText = style(Color.white)
 QueueWidget.DimText = style(Color.lightGrey)
 -- Queue3: character names in the party view.
 QueueWidget.NameText = style(Color.new(255, 120, 200, 255))
@@ -58,7 +59,7 @@ local function display(line)
     if now then return now, QueueWidget.Text end
     local nextLabel = line:match('^Next: (.*)$')
     if nextLabel then return nextLabel, QueueWidget.NextText end
-    if line:find('^Holding:') then return line, QueueWidget.HoldText end
+    if line:find('^Holding') then return line, QueueWidget.HoldText end
     if line:find('^Last:') or line:find('^  %+') or line:find(' %(no update%)$') then return line, QueueWidget.DimText end
     -- Queue3: a party-view name row has no "Label:" in it.
     if not line:find(':', 1, true) then return line, QueueWidget.NameText end
@@ -117,7 +118,7 @@ function QueueWidget:refresh(force)
     -- Queue3: as the character the others assist, add their queues below ours.
     local party = share()
     if party then
-        local ok, withParty = pcall(party.rows, party, rows)
+        local ok, withParty = pcall(party.rows, party, rows, QueueWidget.PartyView == 'full')
         if ok and withParty then rows = withParty end
     end
     -- Rows are compared by their full line (label included), so a row whose colour

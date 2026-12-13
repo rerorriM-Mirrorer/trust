@@ -203,7 +203,7 @@ function ActionQueue:perform_next_action()
 		if next_action ~= nil then
 			-- Fork (Queue1): the Queue widget shows what was dropped here (target gone,
 			-- out of range, not ready...): before Queue1 this left no trace at all.
-			self:record_outcome(next_action, 'skipped')
+			self:record_outcome(next_action, 'Skipped')
 			next_action:destroy()
 		end
 		self:perform_next_action()
@@ -217,10 +217,18 @@ function ActionQueue:record_outcome(action, result)
 		return require('cylibs/actions/queue_view_model').label(action)
 	end)
 	self.last_outcome = { label = ok and label or 'Action', result = result, at = os.clock() }
+	-- Queue5: the last few, newest first, for the Queue window's Last rows.
+	self.last_outcomes = self.last_outcomes or {}
+	table.insert(self.last_outcomes, 1, self.last_outcome)
+	for i = #self.last_outcomes, 6, -1 do self.last_outcomes[i] = nil end
 end
 
 function ActionQueue:handle_action_completed(a, success)
-	self:record_outcome(a, self.interrupting and 'interrupted' or (success and 'done' or 'failed'))
+	-- Queue5: Done / Failed / Interrupted (Move Priority Highest) / Timed Out (the stale
+	-- action cleanup gave up waiting for the game's confirmation).
+	local result = success and 'Done' or 'Failed'
+	if self.interrupting then result = 'Interrupted' elseif self.timing_out then result = 'Timed Out' end
+	self:record_outcome(a, result)
 	self:on_action_end():trigger(a, success)
 
 	self.current_action:destroy()
@@ -454,7 +462,10 @@ function ActionQueue:cleanup()
 			if self.debugging_enabled then
 				print('clearing stale actions becasee '..self.current_action:gettype()..'_'..self.current_action:getidentifier())
 			end
-			self:clear()
+			self.timing_out = true
+			local ok, err = pcall(function() self:clear() end)
+			self.timing_out = false
+			if not ok then error(err) end
 		end
 	end
 end

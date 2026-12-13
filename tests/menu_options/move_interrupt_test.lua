@@ -46,5 +46,5 @@ q.current_action=nil
 check(q:interrupt_for(act('Flank',ActionPriority.interrupt))==false,'idle: nothing to cancel')
 -- push_action calls it only when something is running, after queueing.
 check(src:find('self:on_action_queued():trigger(self)\n\t\t-- Fork (Move4',1,true),'push_action wires interrupt_for')
-check(src:find("self.interrupting and 'interrupted'",1,true),'Last says interrupted')
+check(src:find("if self.interrupting then result = 'Interrupted'",1,true),'Last says Interrupted')
 print('move_interrupt_test: '..checks..' checks passed')

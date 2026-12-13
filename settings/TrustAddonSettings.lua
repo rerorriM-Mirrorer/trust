@@ -31,7 +31,7 @@ default.character_modes = {}
 -- the menu no longer offers a policy (the sender always gets Send), and `feedback`
 -- (Request feedback, off by default) replaces the inverted `quiet`.
 default.movement = {policy='Send',quiet=true,feedback=false,enabled=true,assist_others=false,stop_on_movement=true,start_others=false,auto_lockon=false,keep_autorun=false,autorun_messages=false,defaults_version=0,
-    edge_distance=true,move_priority='Normal', -- Fork (Move1): Movement menu; see cylibs/movement/movement_settings.lua
+    edge_distance=true,move_priority='Normal',resume_positioning=true,check_seconds=2, -- Fork (Move1): Movement menu; see cylibs/movement/movement_settings.lua
 
     recovery={pulling=true,following=true,paths=true,combat=true,min_movement=.5,
         attempts=6,pull_cooldown=30,settle_time=1,diagnostics=true,verbose=true,
@@ -40,7 +40,7 @@ default.movement = {policy='Send',quiet=true,feedback=false,enabled=true,assist_
 -- autohide_mode (Off/On/Show When Engaged) is written by the Layout menu and the
 -- command; when it's missing, `autohide` decides (On/Off).
 -- queue / queue_next (Queue1): the Queue window on/off and how many waiting actions it lists.
-default.widgets = {hide_pet=true,hide_bard=true,autohide=false,autohide_seconds=5,queue=true,queue_next=3}
+default.widgets = {hide_pet=true,hide_bard=true,autohide=false,autohide_seconds=5,queue=true,queue_next=5,queue_view='compact'}
 default.flags = {}
 default.flags.show_death_warning = true
 default.flags.check_files = true
@@ -181,7 +181,7 @@ function TrustAddonSettings:loadSettings()
     -- A: settings files saved before autohide existed gain its defaults without
     -- disturbing any other widget preference.
     settings.widgets = settings.widgets or {}
-    for _, key in ipairs({'autohide','autohide_seconds','queue','queue_next'}) do
+    for _, key in ipairs({'autohide','autohide_seconds','queue','queue_next','queue_view'}) do
         if settings.widgets[key] == nil then settings.widgets[key] = default.widgets[key] end
     end
     -- A: Arc1 (2026-11-30): older files gain the smooth-arc recovery keys.

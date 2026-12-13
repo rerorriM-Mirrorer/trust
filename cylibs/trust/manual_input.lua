@@ -166,6 +166,11 @@ function manual_input.on_outgoing(queue, id, data, blocked)
     if not ok or spec == nil then return end
     local takeover = require('cylibs/movement/takeover')
     local decision = manual_input.decide(queue, spec, takeover.is_movement)
+    -- Queue5: what went straight to the game shows as the current action in the Queue window.
+    if decision == 'pass' or decision == 'pass_cancel' then
+        local target = spec.target_index and windower.ffxi.get_mob_by_index(spec.target_index)
+        queue.manual_now = { label = spec.name..(target and target.name and (' > '..target.name) or ''), at = os.clock() }
+    end
     if decision == 'pass' then
         queue:hold(manual_input.HoldSeconds, 'your action')
     elseif decision == 'pass_cancel' then

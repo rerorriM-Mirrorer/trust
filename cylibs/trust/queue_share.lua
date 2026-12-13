@@ -130,7 +130,7 @@ end
 -- The others' queues for the party view, by name: Now and Holding only.
 -- { { name = 'Myrr', stale = false, lines = { 'Now: ...', 'Holding: ...' } }, ... }
 --
-function QueueShare:blocks()
+function QueueShare:blocks(full)
     local now = self.options.clock()
     forget_old(self, now)
     local names = {}
@@ -142,7 +142,8 @@ function QueueShare:blocks()
         local block = { name = name, stale = now - peer.at > QueueShare.Stale, lines = {} }
         if not block.stale then
             for _, line in ipairs(peer.lines) do
-                if line:find('^Now:') or line:find('^Holding:') then block.lines[#block.lines + 1] = line end
+                -- Queue5: full view keeps every row; compact keeps Now and Holding.
+                if full or line:find('^Now:') or line:find('^Holding') then block.lines[#block.lines + 1] = line end
             end
         end
         blocks[#blocks + 1] = block
@@ -154,11 +155,11 @@ end
 -- Rows for the Queue window: own lines, then (as leader) a header and the condensed
 -- lines for each other character.
 --
-function QueueShare:rows(own_lines)
+function QueueShare:rows(own_lines, full)
     if not self:is_leader() then return own_lines end
     local rows = { self.options.name() }
     for _, line in ipairs(own_lines) do rows[#rows + 1] = line end
-    for _, block in ipairs(self:blocks()) do
+    for _, block in ipairs(self:blocks(full)) do
         rows[#rows + 1] = block.stale and (block.name..' (no update)') or block.name
         for _, line in ipairs(block.lines) do rows[#rows + 1] = line end
     end

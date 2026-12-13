@@ -24,7 +24,7 @@ check(VM.label({ display_name = 'Haste ', target_index = 1 }, env) == 'Haste', '
 check(VM.label({ display_name = 'Provoke', target_index = 40 }, env) == 'Provoke > Crab', 'target added')
 local broken = { target_index = 99, tostring = function() error('target gone') end, gettype = function() return 'SpellAction' end }
 check(VM.label(broken, env) == 'SpellAction', 'a failing tostring still gets a name')
-check(VM.label({ display_name = 'Dia', manual = true, target_index = 40 }, env) == 'Dia (yours) > Crab', 'manual marked')
+check(VM.label({ display_name = 'Dia', manual = true, target_index = 40 }, env) == 'Dia (Yours) > Crab', 'manual marked')
 
 -- Snapshot: now (with seconds), next in order (max_next), waiting count.
 local current = { display_name = 'Cure IV > Myrr', queue_started_at = 98.5 }
@@ -39,7 +39,7 @@ check(lines[1] == 'Now: Cure IV > Myrr (2s)' and lines[2] == 'Next: Protect' and
 
 -- Hold reasons, in order.
 queue.hold_until, queue.hold_reason = 101.25, 'your action'
-check(VM.hold_reason(queue, env) == 'your action 1.2s', VM.hold_reason(queue, env))
+check(VM.hold_reason(queue, env) == 'your action', VM.hold_reason(queue, env))
 queue.hold_until = 99
 check(VM.hold_reason(queue, env) == nil, 'an old hold is over')
 queue.control_state, queue.act_open = 'Act', false
@@ -73,4 +73,28 @@ check(table.concat(lines, '|') == 'Now: Cure|Holding: silenced|Next: Haste', tab
 lines = VM.lines({ hold = 'chain step 0.3s', next = { 'Haste' }, waiting = 1 })
 check(table.concat(lines, '|') == 'Holding: chain step 0.3s|Next: Haste', table.concat(lines, '|'))
 
+-- Queue5 (A 2026-12-13)
+-- Skillchain hold reads "Holding for Skillchain: <ability>".
+lines = VM.lines({ hold = 'for Skillchain: Predator Claws', next = {}, waiting = 0 })
+check(lines[1] == 'Holding for Skillchain: Predator Claws', lines[1])
+-- Your own action that went straight to the game is the current one, not a hold.
+clock = 200
+queue = { is_enabled = true, queue = list({}), hold_until = 201, hold_reason = 'your action', manual_now = { label = 'Cure IV > Myrr', at = 199.5 } }
+snap = VM.snapshot(queue, env)
+check(snap.now.label == 'Cure IV > Myrr (Yours)' and snap.hold == nil, 'manual as Now')
+clock = 202
+check(VM.snapshot(queue, env).now == nil, 'gone after the hold')
+-- Moves name the target and distance.
+mobs[40].distance = 3.2 ^ 2
+check(VM.label({ target_index = 40, gettype = function() return 'runtoaction' end }, env) == 'Move > Crab 3.2y', 'run to')
+check(VM.label({ target_index = 40, gettype = function() return 'flankrunaction' end }, env) == 'Flank > Crab 3.2y', 'flank run')
+-- Block: waiting actions, then recent finished ones up to Rows; at least one Last unless full.
+local history = {}
+for i = 1, 5 do history[i] = { label = 'A'..i, result = 'Done' } end
+lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2' }, waiting = 2, history = history })
+check(table.concat(lines, '|') == 'Now: Cure|Next: N1|Next: N2|Last: A1 (Done)|Last: A2 (Done)|Last: A3 (Done)', table.concat(lines, '|'))
+lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2', 'N3', 'N4' }, waiting = 4, history = history })
+check(lines[#lines] == 'Last: A1 (Done)' and #lines == 6, 'one Last with 4 waiting')
+lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2', 'N3', 'N4', 'N5' }, waiting = 5, history = history })
+check(#lines == 6 and lines[6] == 'Next: N5', 'full queue: no Last')
 print('queue_view_model_test: '..checks..' checks passed')

@@ -104,8 +104,11 @@ function PartyChain.new(trust, queue, enabled)
         self.sc:tick()
         -- Window hold: while this character's step is coming up, Trust's queue starts
         -- nothing new (queued actions wait, they are not dropped; your own presses still go).
-        if self.queue and self.queue.hold and self.sc:holding() then
-            self.queue:hold(PartyChain.HoldSlice, 'chain step')
+        if self.queue and self.queue.hold then
+            local holding, step = self.sc:holding()
+            if holding then
+                self.queue:hold(PartyChain.HoldSlice, 'for Skillchain: '..tostring(step and step.name or 'next step'))
+            end
         end
     end)
     self.events[#self.events + 1] = windower.register_event('zone change', function()

@@ -49,7 +49,7 @@ function GeneralTrustCommands.new(trust, action_queue, addon_enabled, trust_mode
     self:add_command('reload', self.handle_reload, 'Reload job settings files')
     self:add_command('status', self.handle_status, 'View Trust status')
     self:add_command('autosuggest', self.handle_autosuggest, 'Toggle command suggestions: //trust autosuggest [on|off]')
-    self:add_command('movement', self.handle_movement, 'Movement receiver status (signals received, accepted, ignored): //trust movement [status]')
+    self:add_command('movement', self.handle_movement, 'Movement receiver status, or the positioning check interval: //trust movement [status|check <seconds>]')
     self:add_command('keepautorun', self.handle_keep_autorun, 'Keep native autorun when stick movement takes over: //trust keepautorun [on|off]')
     self:add_command('fan', self.handle_fan, 'Toggle Fan Out, or set it explicitly: //trust fan [on|off]')
     self:add_command('fanall', self.handle_fan_all, 'Set Fan Out on all receiving clients: //trust fanall [on|off]')
@@ -134,9 +134,21 @@ function GeneralTrustCommands:handle_autosuggest(_, value, ...)
 end
 
 -- Fork (Move2, A 2026-12-11): the Movement menu's Status button moved here.
-function GeneralTrustCommands:handle_movement(_, sub, ...)
-    if select('#', ...) > 0 or (sub ~= nil and sub:lower() ~= 'status') then
-        return false, 'Usage: //trust movement [status]'
+function GeneralTrustCommands:handle_movement(_, sub, value, ...)
+    -- Fork (Move5): //trust movement check <seconds> sets the positioning check interval.
+    if sub ~= nil and sub:lower() == 'check' and select('#', ...) == 0 then
+        local ms = require('cylibs/movement/movement_settings')
+        local n = tonumber(value)
+        if not n or n < ms.CheckRange[1] or n > ms.CheckRange[2] then
+            return false, 'Usage: //trust movement check <'..ms.CheckRange[1]..'-'..ms.CheckRange[2]..' seconds>'
+        end
+        addon_settings:getSettings().movement.check_seconds = n
+        local success, message = addon_settings:saveSettings(true)
+        if success == false then return false, message or 'Unable to save settings.' end
+        return true, 'Positioning checks every '..n..' s (and when the enemy acts)'
+    end
+    if value ~= nil or select('#', ...) > 0 or (sub ~= nil and sub:lower() ~= 'status') then
+        return false, 'Usage: //trust movement [status|check <seconds>]'
     end
     local receiver = windower.trust and windower.trust.movement
     addon_system_message('Movement | '..(receiver and receiver:status() or 'initializing'))
@@ -403,7 +415,7 @@ end
 -- Bare command or status prints the queue in chat; on/off shows or hides the Queue
 -- window (saved); next sets how many waiting actions it lists (saved, 0-8).
 function GeneralTrustCommands:handle_queue(_, option, value, ...)
-    local usage = 'Usage: //trust queue [on|off|status|next <0-8>]'
+    local usage = 'Usage: //trust queue [on|off|status|next <0-8>|view full|compact|debug on|off]'
     if select('#', ...) > 0 then return false, usage end
     option = option and tostring(option):lower() or 'status'
     local QueueViewModel = require('cylibs/actions/queue_view_model')
@@ -417,6 +429,13 @@ function GeneralTrustCommands:handle_queue(_, option, value, ...)
         end
         addon_system_message('Queue | window '..((widget and widget:isEnabled()) and 'on' or 'off')
             ..', listing '..QueueViewModel.MaxNext..' next')
+        -- Queue5: recorded action packets (//trust queue debug on).
+        local trace = require('cylibs/actions/action_trace')
+        if trace.enabled then
+            local packets = trace.lines()
+            if #packets == 0 then addon_system_message('Queue | debug: no packets yet') end
+            for _, line in ipairs(packets) do addon_system_message('Queue | debug '..line) end
+        end
         -- Queue4: after a stick takeover Trust drops only its own movement actions.
         if self.action_queue and self.action_queue.movement_suspended then
             addon_system_message('Queue | Trust movement off since your stick took over (a follow request turns it back on); spells and abilities still run')
@@ -455,6 +474,24 @@ function GeneralTrustCommands:handle_queue(_, option, value, ...)
             if success == false then return false, message or 'Unable to save widget settings.' end
         end
         return true, 'Queue window lists '..count..' next'
+    elseif option == 'view' then
+        -- Queue5: party blocks on the leader: compact (Now/Holding) or full (every row).
+        local view = value and tostring(value):lower()
+        if view ~= 'full' and view ~= 'compact' then return false, usage end
+        require('ui/widgets/QueueWidget').PartyView = view
+        if widget then widget:refresh(true) end
+        if widgetSettings.queue_view ~= view then
+            widgetSettings.queue_view = view
+            local success, message = addon_settings:saveSettings(true)
+            if success == false then return false, message or 'Unable to save widget settings.' end
+        end
+        return true, 'Queue party view '..view
+    elseif option == 'debug' then
+        -- Queue5: record this character's and its pet's action packets (session only).
+        local enabled = value and tostring(value):lower()
+        if enabled ~= 'on' and enabled ~= 'off' then return false, usage end
+        require('cylibs/actions/action_trace').set(enabled == 'on')
+        return true, 'Queue debug '..enabled..(enabled == 'on' and ': //trust queue shows the last action packets' or '')
     end
     return false, usage
 end
