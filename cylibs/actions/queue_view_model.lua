@@ -24,6 +24,9 @@ local QueueViewModel = {}
 QueueViewModel.MaxNext = 5        -- waiting actions listed (rows); the queue holds 5
 QueueViewModel.Rows = 5           -- rows under Now/Holding: waiting + recent Last
 QueueViewModel.History = 5        -- finished actions remembered
+-- Queue6 (A 2026-12-13): at most this many Last rows; Last clears when the character's
+-- engaged status changes (engage or disengage).
+QueueViewModel.LastRows = 1
 -- Queue4 (A 2026-12-13): Last stays until the next action ends (math.huge = never fades).
 QueueViewModel.LastSeconds = math.huge  -- s the Last row stays after an action ends
 QueueViewModel.SilenceBuff = 6    -- buff id of Silence
@@ -162,6 +165,14 @@ function QueueViewModel.snapshot(queue, env)
         return result
     end
     local now = env.clock()
+    -- Queue6: a new fight (or its end) starts with no Last row.
+    local me = env.player()
+    if me and me.status ~= nil then
+        if queue.queue_view_status ~= nil and queue.queue_view_status ~= me.status then
+            queue.last_outcome, queue.last_outcomes = nil, nil
+        end
+        queue.queue_view_status = me.status
+    end
     local current = queue.current_action
     if current then
         local started = current.queue_started_at
@@ -217,6 +228,7 @@ function QueueViewModel.lines(snapshot)
     -- Queue5: fill the block with recent finished actions (at least one unless full).
     if snapshot.history then
         local room = math.max(QueueViewModel.Rows - #snapshot.next, #snapshot.next >= QueueViewModel.Rows and 0 or 1)
+        room = math.min(room, QueueViewModel.LastRows)
         for i = 1, math.min(room, #snapshot.history) do
             local h = snapshot.history[i]
             lines[#lines + 1] = 'Last: '..h.label..' ('..h.result..')'

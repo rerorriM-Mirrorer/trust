@@ -50,7 +50,7 @@ widget:refresh()
 assert(table.concat(ops, ',') == 'update1,add2,add3,add4', table.concat(ops, ','))
 assert(rows[1].text == 'Cure IV > Myrr (1s)' and rows[1].style.color == 'yellow', 'Queue5: Now without label, soft yellow')
 assert(rows[2].text == 'Protect' and rows[2].style.color == 'white', 'Queue5: Next without label, white')
-assert(rows[3].style.color == 'white' and rows[4].style.color == 'grey', 'Holding white, Last grey')
+assert(rows[3].style.color == 'yellow' and rows[4].style.color == 'grey', 'Queue6: Holding soft yellow, Last grey')
 ops = {}; widget:refresh()
 assert(#ops == 0, 'unchanged text draws nothing')
 lines = { 'Now: Cure IV > Myrr (2s)', 'Next: Protect' }

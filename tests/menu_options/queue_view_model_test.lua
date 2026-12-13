@@ -91,10 +91,22 @@ check(VM.label({ target_index = 40, gettype = function() return 'flankrunaction'
 -- Block: waiting actions, then recent finished ones up to Rows; at least one Last unless full.
 local history = {}
 for i = 1, 5 do history[i] = { label = 'A'..i, result = 'Done' } end
+VM.LastRows = 5
 lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2' }, waiting = 2, history = history })
 check(table.concat(lines, '|') == 'Now: Cure|Next: N1|Next: N2|Last: A1 (Done)|Last: A2 (Done)|Last: A3 (Done)', table.concat(lines, '|'))
+VM.LastRows = 1
+lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2' }, waiting = 2, history = history })
+check(table.concat(lines, '|') == 'Now: Cure|Next: N1|Next: N2|Last: A1 (Done)', 'Queue6: one Last row')
 lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2', 'N3', 'N4' }, waiting = 4, history = history })
 check(lines[#lines] == 'Last: A1 (Done)' and #lines == 6, 'one Last with 4 waiting')
 lines = VM.lines({ now = { label = 'Cure' }, next = { 'N1', 'N2', 'N3', 'N4', 'N5' }, waiting = 5, history = history })
 check(#lines == 6 and lines[6] == 'Next: N5', 'full queue: no Last')
+-- Queue6: Last clears when the engaged status changes.
+player.status = 0
+queue = { is_enabled = true, queue = list({}), last_outcome = { label = 'Dia', result = 'Done', at = 1 } }
+queue.last_outcomes = { queue.last_outcome }
+check(#VM.snapshot(queue, env).history == 1, 'kept while status unchanged')
+check(#VM.snapshot(queue, env).history == 1, 'still kept')
+player.status = 1
+check(#VM.snapshot(queue, env).history == 0 and queue.last_outcome == nil, 'cleared on engage')
 print('queue_view_model_test: '..checks..' checks passed')

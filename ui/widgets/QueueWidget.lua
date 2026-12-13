@@ -40,7 +40,7 @@ end
 -- colour), queued actions and Holding white, Last and Idle grey.
 QueueWidget.Text = style(Color.yellow)
 QueueWidget.NextText = style(Color.white)
-QueueWidget.HoldText = style(Color.white)
+QueueWidget.HoldText = style(Color.yellow)   -- Queue6: soft yellow again (A 2026-12-13)
 QueueWidget.DimText = style(Color.lightGrey)
 -- Queue3: character names in the party view.
 QueueWidget.NameText = style(Color.new(255, 120, 200, 255))
