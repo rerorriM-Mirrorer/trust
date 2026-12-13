@@ -1,3 +1,24 @@
+## Current Development Status — 2026-12-12 (America/Chicago), Queue3 automatic party view (Test31)
+
+Branch `test/menu-batch`. STACK: ... -> @1a95724 (Test28) -> @713451b (Test29) -> @ac0c8d0 (Queue1 fix, Test30) -> Queue3 + this docs commit. installed_base: ac0c8d0 (Test30, installed and Live per A 2026-12-12 22:36: "loaded up well and I can see the queue"). Package Test31 = files changed since ac0c8d0.
+
+**Live (A, Test30).** Loads; Queue window shows. A asked for party queues on the assist target's screen, automatic (A 22:39); Clairvaux and Myrr will keep their Queue windows off.
+
+**What changed (Verified by host tests/reading).**
+- New cylibs/trust/queue_share.lua: every character sends "<Name> trustq1\n<assist target>\n<queue lines>" over windower.send_ipc_message on change (checked every 0.5 s) + 3 s heartbeat, whether or not its window is on; Now's "(Ns)" left out so a running action doesn't resend each second; "<Name> trustq1bye" on unload. Respects IpcMode (All/Send to send, All/Receive to receive). IpcRelay sees name + unknown type and ignores it (Inferred harmless: update_connection(name) for a real Trust client).
+- Party view: shown when at least one other character heard within 7 s assists this one. Rows: own name, own lines, then each other character's name and its Now/Holding lines (alphabetical); after 7 s silent "<Name> (no update)" (grey), dropped after 30 s.
+- QueueWidget: party rows from windower.trust.queue_share:rows (pcall; errors fall back to own rows); name rows light blue.
+- Trust.lua: QueueShare built beside control_publish, own 'ipc message' event, ticked in the prerender loop, closed + event unregistered on unload. `//trust queue status` adds "party view on (assisted by ...)" / off and each heard character's assist target and age.
+- `_addon.build` 'Test31 (Queue3 party)'.
+
+**Tunables.** QueueShare.SendCheck 0.5 s, Heartbeat 3 s, Stale 7 s, Forget 30 s. QueueWidget.NameText colour (255,120,200,255).
+
+**Checks.** check_syntax (lupa lua51) PASS on 4 changed .lua files. New: queue_share_test 20. Updated: queue_widget_test 14. Full host suite 83 pass / 11 fail, same 11 files.
+
+**Inferred/Unknown.** Minimized clients keep ticking and sending (Inferred; check live). IPC delivery between clients on one PC (Inferred from Trust's existing IPC use).
+
+**Pending.** Test31 checklist.
+
 ## Current Development Status — 2026-12-11 (America/Chicago), Queue1 crash fix (Test30)
 
 Branch `test/menu-batch`. STACK: ... -> @1a95724 (Test28) -> @713451b (List4 + Move3 + Queue1, Test29) -> this fix commit. installed_base: 713451b (Test29, installed per A 2026-12-11 13:56). Package Test30 = files changed since 713451b.

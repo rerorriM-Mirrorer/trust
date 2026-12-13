@@ -807,3 +807,8 @@ In any gambit-style list (Gambits, Buffs, Debuffs, Healing, Ailments, Nukes, Pul
 New **Queue** window: what Trust is doing on this character right now, the next few actions in the order they'll run, why nothing new is starting (**Holding**: off, parked, you are moving, your action, chain step, Act waiting for a fight, silenced), and what just ended (**Last**: done, failed, or skipped). It only reads the queue; it changes nothing. Drag its title to move it (saved per character). `//trust queue` prints the same in chat; `//trust queue off` / `on` hides or shows the window (saved, on by default); `//trust queue next <0-8>` sets how many waiting actions it lists (default 3).
 
 Test30: fixed an error (`collection_view_data_source.lua:273`) the new Queue window raised on its first draw when Trust started or entered Act.
+
+### December 12, 2026 - Party view in the Queue window (Queue3)
+
+Every character now sends its queue to the others. The character the others **assist** (your leader) shows their queues in its Queue window, under each character's name: what each one is doing **Now** and why it's **Holding**. It turns on by itself when someone assists that character and off when nobody does. A character that goes quiet for a few seconds shows "(no update)" and drops off after 30 seconds. Characters keep sending even with their own Queue window off, so you can run `//trust queue off` on the others. `//trust queue` now also says who assists you and who it hears from.
+
