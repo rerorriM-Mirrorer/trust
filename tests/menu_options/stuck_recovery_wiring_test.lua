@@ -51,7 +51,7 @@ local editor=sub.view();assert(editor.data==options.movement.recovery and #edito
 local expected={'pulling','following','paths','combat','min_movement','attempts','arc','arc_angle','detour_first','detour_step','pull_cooldown','diagnostics','verbose'}
 for i,key in ipairs(expected)do assert(editor.items[i].args[1]==key)end
 local mv=menu.view();assert(mv.data==options.movement)
-local movementKeys={'stop_on_movement','enabled','assist_others','start_others','feedback','auto_lockon','keep_autorun','autorun_messages','edge_distance','move_priority'}
+local movementKeys={'stop_on_movement','enabled','assist_others','start_others','feedback','auto_lockon','keep_autorun','autorun_messages','edge_distance','move_priority','resume_positioning'}
 assert(#mv.items==#movementKeys,'Delivery policy is no longer in the Movement menu')
 for i,key in ipairs(movementKeys)do assert(mv.items[i].args[1]==key,'Movement menu order: '..key)end
 -- Move2: Movement holds Following, Recovery, Paths (in that order); no Save or Status.

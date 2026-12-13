@@ -33,6 +33,8 @@ local function makeEditor(owner,infoView)
         BooleanConfigItem.new('edge_distance','Measure from body edges'),
         -- Fork (Move1): queue rank of combat positioning moves (Auto, Mirror, Flank).
         PickerConfigItem.new('move_priority',movement.move_priority,L(movement_settings.PriorityOptions),nil,'Move Priority'),
+        -- Fork (Move5, A 2026-12-13): positioning comes back after the stick once engaged and still.
+        BooleanConfigItem.new('resume_positioning','Resume positioning after stick'),
     },infoView)
 end
 M.makeEditor=makeEditor

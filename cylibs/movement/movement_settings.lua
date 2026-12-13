@@ -8,7 +8,11 @@
 -- Missing keys (older settings files) read as the defaults.
 local movement_settings = {}
 
-movement_settings.Defaults = { edge_distance = true, move_priority = 'Normal' }
+-- Move5 (A 2026-12-13): resume_positioning = combat positioning comes back after a stick
+-- takeover once engaged and still; check_seconds = seconds between positioning checks
+-- (besides the checks triggered by the enemy's own actions).
+movement_settings.Defaults = { edge_distance = true, move_priority = 'Normal', resume_positioning = true, check_seconds = 2 }
+movement_settings.CheckRange = { 0.5, 5 }   -- s; //trust movement check <seconds>
 -- Move4 (A 2026-12-13): Higher = level with main-job cures, songs and weapon skills;
 -- Highest = above every action, and cancels the running one (not your own).
 movement_settings.PriorityOptions = { 'Low', 'Normal', 'High', 'Higher', 'Highest' }
@@ -24,6 +28,18 @@ function movement_settings.edges()
     local m = movement()
     if m == nil or m.edge_distance == nil then return movement_settings.Defaults.edge_distance end
     return m.edge_distance ~= false
+end
+
+function movement_settings.resume_positioning()
+    local m = movement()
+    if m == nil or m.resume_positioning == nil then return movement_settings.Defaults.resume_positioning end
+    return m.resume_positioning ~= false
+end
+
+function movement_settings.check_seconds()
+    local m = movement()
+    local n = tonumber(m and m.check_seconds) or movement_settings.Defaults.check_seconds
+    return math.max(movement_settings.CheckRange[1], math.min(movement_settings.CheckRange[2], n))
 end
 
 -- ActionPriority for combat positioning moves.

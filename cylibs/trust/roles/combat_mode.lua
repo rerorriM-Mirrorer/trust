@@ -67,6 +67,7 @@ function CombatMode:on_add()
             local mob = windower.ffxi.get_mob_by_id(id)
             return mob ~= nil and mob.spawn_type == 16
         end)
+        self:on_enemy_action(act)
     end), WindowerEvents.Action)
     if state.AutoTankMode then
         self.dispose_bag:add(state.AutoTankMode:on_state_change():addAction(function()
@@ -82,6 +83,23 @@ function CombatMode:on_add()
         end
         self:face_target(self:get_target():get_mob())
     end, self:get_priority() or ActionPriority.default, self:get_type())
+end
+
+-- Fork (Move5, A 2026-12-13): a positioning check whenever the enemy we're fighting acts
+-- (auto-attack, TP move, spell, readying), instead of only every few seconds. Throttled.
+CombatMode.EnemyActionCategories = { [1] = true, [4] = true, [7] = true, [8] = true, [11] = true }
+CombatMode.EnemyCheckSeconds = 0.5   -- s; at most one triggered check this often
+
+function CombatMode:on_enemy_action(act)
+    if not act or not CombatMode.EnemyActionCategories[act.category] then return end
+    if state.CombatMode.value == 'Off' or not self.addon_enabled:getValue() then return end
+    local target = self:get_target()
+    local mob = target and target:get_mob()
+    if not mob or act.actor_id ~= mob.id then return end
+    local now = os.clock()
+    if self.last_enemy_check and now - self.last_enemy_check < CombatMode.EnemyCheckSeconds then return end
+    self.last_enemy_check = now
+    self:check_gambits(nil, nil, true)
 end
 
 function CombatMode:face_target(target)
@@ -202,8 +220,11 @@ function CombatMode:get_priority()
     return require('cylibs/movement/movement_settings').priority()
 end
 
+-- Fork (Move5, A 2026-12-13): seconds between positioning checks, from the Movement
+-- settings (default 2; //trust movement check <seconds>). The enemy's own actions also
+-- trigger a check (see on_add).
 function CombatMode:get_cooldown()
-    return 2
+    return require('cylibs/movement/movement_settings').check_seconds()
 end
 
 function CombatMode:allows_multiple_actions()
