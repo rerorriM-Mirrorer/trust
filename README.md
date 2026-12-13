@@ -826,3 +826,11 @@ Every character now sends its queue to the others. The character the others **as
 
 **Conditions:** Escape/Circle while editing a condition goes straight back to the Conditions list (saving a change first when "Save options on exit" is on).
 
+### December 13, 2026 - Queue clarity, positioning after the stick, leader keeps its target (Test33)
+
+**Queue window:** the current action is soft yellow, queued actions and Holding are white, finished ones grey. Results read **(Done)**, **(Failed)**, **(Timed Out)** (Trust stopped waiting for the game's confirmation), **(Interrupted)** or **(Skipped)**. A skillchain hold reads "Holding for Skillchain: <ability>". Your own actions show as the current action with "(Yours)". Moves say where and how far ("Flank > Crab 3.2y"). Your block shows up to five rows: what's waiting, then the most recent finished actions. The window is a bit wider. `//trust queue view full` shows every row for the other characters (`compact` goes back). `//trust queue debug on` records your and your pet's action packets so we can see what a pet command or summon really sends.
+
+**Positioning after the stick:** once you're engaged and have stood still for about 2 seconds, Trust's combat positioning comes back on its own (Movement > "Resume positioning after stick", on by default). Following stays paused. Positioning is also checked whenever the enemy you're fighting acts, and `//trust movement check <seconds>` sets how often it checks otherwise (default 2).
+
+**Targets:** on the party's leader (the character the others assist), switching targets no longer gets pulled back to Trust's old target.
+
