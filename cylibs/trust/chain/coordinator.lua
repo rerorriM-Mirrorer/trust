@@ -284,6 +284,22 @@ function coordinator:ws_blocker(ws_id, mob_id)
     return nil
 end
 
+-- Fork (Chain4, A 2026-12-13): a pact the summoner can't pay for isn't ready, so the
+-- planner doesn't fire an opener for a closer (e.g. Predator Claws) that can't follow.
+-- Uses the resource MP cost (before gear/merit reductions) plus BP_MP_MARGIN.
+coordinator.BP_MP_MARGIN = 0   -- MP kept on top of the pact's listed cost
+
+function coordinator:bp_mp_short(id, player)
+    local r = self.res.job_abilities and self.res.job_abilities[id]
+    local cost = r and tonumber(r.mp_cost) or 0
+    local mp = player and player.vitals and player.vitals.mp
+    if cost <= 0 or mp == nil then return nil end
+    if mp < cost + coordinator.BP_MP_MARGIN then
+        return string.format('not enough MP for %s (%d/%d)', r.en or 'pact', mp, cost)
+    end
+    return nil
+end
+
 function coordinator:bp_recast_ready()
     local ja = self.res.job_abilities:with('en', 'Blood Pact: Rage')
     if not ja then return false end
@@ -363,7 +379,7 @@ function coordinator:build_offer(mob_id)
     if self.settings.allow_bp ~= false then
         local blocker = self:bp_blocker(mob_id)
         for _, id in ipairs(bp) do
-            list[#list + 1] = { kind = 'bp', id = id, ready = blocker == nil }
+            list[#list + 1] = { kind = 'bp', id = id, ready = blocker == nil and self:bp_mp_short(id, player) == nil }
         end
     end
     -- Closers win over bursts (A, 2026-12-09): no pact is kept back for Boom's bursts.
