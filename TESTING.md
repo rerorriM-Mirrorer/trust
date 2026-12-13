@@ -1,3 +1,20 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Quiet2 + Queue7 (Test35)
+
+Branch `test/menu-batch`. STACK: ... -> @9d5e107 (Test33) -> @2032e43 (Test34) -> Quiet2 -> Queue7 + this docs commit. installed_base: 2032e43 (Test34, installed per A 2026-12-13 06:15 with Cioara's debug log). Package Test35 = files changed since 2032e43.
+
+**Live (A, Test33/34).** Cioara's debug lines (Verified in her log): Assault = me category 6 param 88 per use; Retreat 89; Release 90; summon Garuda = me category 8 start, then category 4 param 301; Predator Claws = me category 6 param 595 + pet category 7/13. Queue showed "Garuda (Done)", "Assault (Done)"; one "Assault (Failed)" right after A's own Retreat (A did it on purpose for the log; no change wanted). Running-time counter not useful to A. A turned off Clairvaux's Flash gambit in Auto Tank Mode.
+
+**What changed (Verified by host tests/reading).**
+- Quiet2: state.SiphonMessagesMode On/Off (Summoning page, default On); ElementalSiphonAction default env say() drops non-error lines when Off. Skillchains > Settings "Skillchain messages" picker Chat/Party/Off -> chain setting announce local/party/off (shared via set_everywhere).
+- Queue7: QueueViewModel.lines no longer appends "(Ns)" to Now (snapshot.now.seconds kept).
+- `_addon.build` 'Test35 (Quiet2+Queue7)'.
+
+**Finding (Verified by reading tanker.lua, tank_util.lua; enemybar2 Target2 log).** The Auto Tank Mode helper (Tanker role) picks "loose" enemies only from mob.target_index pointing at a party member; Windower reports target_index 0 for monsters (enemybar2 log, Verified there), so the helper finds no loose enemies and never acts (Inferred). AggroTarget (cylibs/entity/party/aggro_target.lua) already records enemy actions on party members (observe) and can supply that evidence now.
+
+**Checks.** check_syntax PASS on 5 changed .lua files. New: quiet2_test 11. Full host suite 88 pass / 11 fail, same 11 files. Chain coordinator_test PASS (lupa lua51).
+
+**Pending.** Test35 checklist. Next: Tank2 (helper from action evidence, event-driven) proposal to A.
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Queue6 + Chain4 + Spirit1 (Test34)
 
 Branch `test/menu-batch`. STACK: ... -> @ba3fa8f (Test32) -> @9d5e107 (Test33) -> Queue6 -> Chain4 -> Spirit1 + this docs commit. installed_base: 9d5e107 (Test33, installed and Live per A 2026-12-13 05:55: targeting "so much better", Skillchain hold reads better, `//trust movement check 5` + enemy-action checks "working great"). Package Test34 = files changed since 9d5e107.

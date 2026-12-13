@@ -842,3 +842,11 @@ Every character now sends its queue to the others. The character the others **as
 
 **Summoner:** Assault is only used with an avatar out, never with an elemental spirit called for Elemental Siphon.
 
+### December 13, 2026 - Quieter Siphon and skillchain messages, no queue timer (Test35)
+
+**Summoner:** a new **Siphon Messages** option on the Summoning page. Off hides Elemental Siphon's progress lines; problems still show.
+
+**Skillchains:** Settings has **Skillchain messages**: Chat (as before), Party (also in party chat), or Off. It's shared with every client.
+
+**Queue window:** the current action no longer shows a running-time counter.
+
