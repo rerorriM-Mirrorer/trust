@@ -679,27 +679,15 @@ function TrustHud:getMenuItems(trust, trustSettings, trustSettingsMode, weaponSk
         return debugView
     end, "Debug", "View debug info.")
 
-    -- Help
+    -- Help. Fork (Quiet1, A 2026-12-13): no web links (Wiki, Multi-Boxing, Support,
+    -- Donate, Discord); Commands lists them in chat.
     local helpMenuItem = MenuItem.new(L{
-        ButtonItem.default('Wiki', 18),
         ButtonItem.default('Commands', 18),
-        ButtonItem.default('Multi-Boxing', 18),
-        ButtonItem.default('Support', 18),
         ButtonItem.default('Debug', 18),
     }, {
-        Wiki = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().help.wiki_base_url)
-        end, "Wiki", "Learn more about Trust."),
         Commands = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().help.wiki_base_url..'/Commands')
             windower.send_command('trust commands')
-        end, "Commands", "See a list of Trust commands."),
-        ['Multi-Boxing'] = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().help.wiki_base_url..'/Multi-Boxing')
-        end, "Multi-Boxing", "Learn more about multi-boxing with Trust."),
-        Support = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().discord.channels.support)
-        end, "Support", "Get help on Discord."),
+        end, "Commands", "List Trust commands in chat."),
         Debug = debugMenuItem,
     },
     nil, "Help", "Get help using Trust.")
@@ -709,17 +697,9 @@ function TrustHud:getMenuItems(trust, trustSettings, trustSettingsMode, weaponSk
         ButtonItem.default('Status', 18),
         ButtonItem.default('Settings', 18),
         ButtonItem.default('Help', 18),
-        ButtonItem.default('Donate', 18),
-        ButtonItem.default('Discord', 18),
     }, {
         Settings = settingsMenuItem,
         Help = helpMenuItem,
-        Donate = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().donate.url)
-        end, "Donate", "Enjoying Trust? Show your support!"),
-        Discord = MenuItem.action(function()
-            windower.open_url(self.addon_settings:getSettings().discord.url)
-        end, "Discord", "Need help? Join the Discord!")
     }, nil, jobName, "Settings for "..jobName..". Use the up, down, left, right, enter and escape keys to navigate the menu.")
 
     return mainMenuItem

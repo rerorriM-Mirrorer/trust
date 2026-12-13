@@ -983,7 +983,15 @@ function loaded()
 
 	addon_load_time = os.time()
 
-	should_check_version = true
+	-- Fork (Quiet1, A 2026-12-13): no upstream version check after load. It asked
+	-- Cyrite's manifest (not this fork) and its installer would overwrite fork files.
+	should_check_version = false
+
+	-- Fork (Quiet1): Trust opens no web pages (wiki, Discord, donate, help buttons,
+	-- //trust wiki). Each addon has its own Lua state, so this touches only Trust.
+	windower.open_url = function()
+		addon_system_message('Trust no longer opens web pages.')
+	end
 
 	player = {}
 	shortcuts = {}
