@@ -35,8 +35,11 @@ local function style(color)
     return TextStyle.new(Color.clear, Color.clear, "Arial", 8, color, Color.lightGrey,
         0, 0, Color.clear, false, Color.yellow, false)
 end
+-- Queue4 (A 2026-12-13): running action white, queued actions the menu's soft
+-- yellow-white (its "selected" colour), Holding soft red, Last and Idle grey.
 QueueWidget.Text = style(Color.white)
-QueueWidget.HoldText = style(Color.yellow)
+QueueWidget.NextText = style(Color.yellow)
+QueueWidget.HoldText = style(Color.red)
 QueueWidget.DimText = style(Color.lightGrey)
 -- Queue3: character names in the party view.
 QueueWidget.NameText = style(Color.new(255, 120, 200, 255))
@@ -48,13 +51,20 @@ local function cut(line)
     return line
 end
 
-local function styleFor(line)
-    if line:find('^Holding:') then return QueueWidget.HoldText end
-    if line:find('^Last:') or line:find('^  %+') or line:find(' %(no update%)$') then return QueueWidget.DimText end
+-- Queue4: a view-model line as shown in the window: Now:/Next: labels become colours.
+local function display(line)
+    if line == 'Now: -' then return 'Idle', QueueWidget.DimText end
+    local now = line:match('^Now: (.*)$')
+    if now then return now, QueueWidget.Text end
+    local nextLabel = line:match('^Next: (.*)$')
+    if nextLabel then return nextLabel, QueueWidget.NextText end
+    if line:find('^Holding:') then return line, QueueWidget.HoldText end
+    if line:find('^Last:') or line:find('^  %+') or line:find(' %(no update%)$') then return line, QueueWidget.DimText end
     -- Queue3: a party-view name row has no "Label:" in it.
-    if not line:find(':', 1, true) then return QueueWidget.NameText end
-    return QueueWidget.Text
+    if not line:find(':', 1, true) then return line, QueueWidget.NameText end
+    return line, QueueWidget.Text
 end
+QueueWidget.display = display
 
 -- Queue3: the party share (windower.trust.queue_share), when Trust has one.
 local function share()
@@ -110,9 +120,11 @@ function QueueWidget:refresh(force)
         local ok, withParty = pcall(party.rows, party, rows)
         if ok and withParty then rows = withParty end
     end
+    -- Rows are compared by their full line (label included), so a row whose colour
+    -- changes with the same text is still redrawn.
     local lines = {}
     for i, line in ipairs(rows) do
-        lines[i] = cut(line)
+        lines[i] = line
     end
 
     local dataSource = self:getDataSource()
@@ -120,7 +132,8 @@ function QueueWidget:refresh(force)
     for row, line in ipairs(lines) do
         if self.lines[row] ~= line then
             changed = true
-            local item = TextItem.new(line, styleFor(line))
+            local text, lineStyle = display(line)
+            local item = TextItem.new(cut(text), lineStyle)
             -- Test29 crash fix: ask our own row list, not the data source. Its
             -- itemAtIndexPath indexes a section that doesn't exist yet on the first draw
             -- (collection_view_data_source.lua:273).

@@ -20,7 +20,8 @@ local QueueViewModel = {}
 
 -- Tunables (E6). Changed live with //trust queue next <n>.
 QueueViewModel.MaxNext = 3        -- waiting actions listed under Now (rows)
-QueueViewModel.LastSeconds = 6    -- how long the Last row stays after an action ends (s)
+-- Queue4 (A 2026-12-13): Last stays until the next action ends (math.huge = never fades).
+QueueViewModel.LastSeconds = math.huge  -- s the Last row stays after an action ends
 QueueViewModel.SilenceBuff = 6    -- buff id of Silence
 
 local function default_env(env)
@@ -113,7 +114,9 @@ function QueueViewModel.hold_reason(queue, env)
         return 'off'
     end
     if queue.parked then return 'parked' end
-    if queue.movement_suspended then return 'you are moving' end
+    -- Queue4: movement_suspended (after a stick takeover) only drops Trust's own
+    -- movement actions; spells and abilities keep running, so it is not a hold.
+    -- //trust queue status reports it instead.
     local now = env.clock()
     if queue.hold_until and now < queue.hold_until then
         return string.format('%s %.1fs', queue.hold_reason or 'hold', queue.hold_until - now)
@@ -162,20 +165,22 @@ end
 ---
 -- The snapshot as lines of text (widget rows and //trust queue status).
 --
+-- Queue4 (A 2026-12-13): Holding sits where Now would be (right under a running action,
+-- or first when nothing runs). The Queue window drops the Now:/Next: labels and shows
+-- them by colour; chat and the party share keep them.
 function QueueViewModel.lines(snapshot)
     local lines = {}
     if snapshot.now then
         local seconds = snapshot.now.seconds and string.format(' (%.0fs)', snapshot.now.seconds) or ''
         lines[#lines + 1] = 'Now: '..snapshot.now.label..seconds
-    else
-        lines[#lines + 1] = 'Now: -'
     end
+    if snapshot.hold then lines[#lines + 1] = 'Holding: '..snapshot.hold end
+    if not snapshot.now and not snapshot.hold then lines[#lines + 1] = 'Now: -' end
     for i, label in ipairs(snapshot.next) do
         lines[#lines + 1] = 'Next: '..label
     end
     local more = (snapshot.waiting or 0) - #snapshot.next
     if more > 0 then lines[#lines + 1] = string.format('  +%d more', more) end
-    if snapshot.hold then lines[#lines + 1] = 'Holding: '..snapshot.hold end
     if snapshot.last then lines[#lines + 1] = 'Last: '..snapshot.last.label..' ('..snapshot.last.result..')' end
     return lines
 end

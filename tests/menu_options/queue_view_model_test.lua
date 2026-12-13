@@ -50,8 +50,9 @@ check(VM.hold_reason(queue, env) == 'silenced', 'silenced with a spell waiting')
 queue.queue = list({ { display_name = 'Provoke' } }); queue.current_action = nil
 check(VM.hold_reason(queue, env) == nil, 'silence does not hold job abilities')
 player.buffs = {}
+-- Queue4: after a stick takeover only Trust's own movement is dropped: not a hold.
 queue.movement_suspended = true
-check(VM.hold_reason(queue, env) == 'you are moving', 'stick takeover')
+check(VM.hold_reason(queue, env) == nil, 'stick takeover is not a hold')
 queue.parked = true
 check(VM.hold_reason(queue, env) == 'parked', 'parked before moving')
 queue.is_enabled, queue.control_state = false, 'Paused'
@@ -64,7 +65,12 @@ snap = VM.snapshot(queue, env)
 check(snap.now == nil and snap.last.result == 'skipped', 'last shown')
 lines = VM.lines(snap)
 check(lines[1] == 'Now: -' and lines[2] == 'Last: Dia > Crab (skipped)', table.concat(lines, '|'))
-clock = 97 + VM.LastSeconds + 0.1
-check(VM.snapshot(queue, env).last == nil, 'last fades out')
+clock = 97 + 3600
+check(VM.snapshot(queue, env).last.label == 'Dia > Crab', 'Queue4: last stays')
+-- Queue4: Holding sits where Now would be: under a running action, or first.
+lines = VM.lines({ now = { label = 'Cure' }, hold = 'silenced', next = { 'Haste' }, waiting = 1 })
+check(table.concat(lines, '|') == 'Now: Cure|Holding: silenced|Next: Haste', table.concat(lines, '|'))
+lines = VM.lines({ hold = 'chain step 0.3s', next = { 'Haste' }, waiting = 1 })
+check(table.concat(lines, '|') == 'Holding: chain step 0.3s|Next: Haste', table.concat(lines, '|'))
 
 print('queue_view_model_test: '..checks..' checks passed')

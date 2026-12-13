@@ -417,6 +417,10 @@ function GeneralTrustCommands:handle_queue(_, option, value, ...)
         end
         addon_system_message('Queue | window '..((widget and widget:isEnabled()) and 'on' or 'off')
             ..', listing '..QueueViewModel.MaxNext..' next')
+        -- Queue4: after a stick takeover Trust drops only its own movement actions.
+        if self.action_queue and self.action_queue.movement_suspended then
+            addon_system_message('Queue | Trust movement off since your stick took over (a follow request turns it back on); spells and abilities still run')
+        end
         -- Queue3: who this character hears from, and whether it shows the party view.
         local share = windower.trust and windower.trust.queue_share
         if share then
