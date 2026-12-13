@@ -1,3 +1,21 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Tank3 (Test37)
+
+Branch `test/menu-batch`. STACK: ... -> @2032e43 (Test34) -> @f99a256 (Test35) -> @69c3d9b (Test36) -> Tank3 + this docs commit. installed_base: 69c3d9b (Test36, installed and Live per A 2026-12-13 08:31: "working so awesomely"). Package Test37 = files changed since 69c3d9b.
+
+**Live (A, Test36).** Auto Tank Mode on the resolver works very well. A asked: the tank's cure on the attacked member should rank above Banish/Banish II/Banishga (draws more hate), sized Cure/Cure II/Cure III; pets can't be cured by magic; pet rescue as an option, off by default.
+
+**What changed (Verified by host tests/reading).**
+- Tank3: tank_util.choose order FirstOrder (Flash, Provoke) -> cure_for(member) -> LaterOrder (Banish II, Banish, Holy) -> Banishga. cure_for: no cure for pets, members at or above CureHpp 85, or beyond CureRange 19; first CureTiers entry the member is under (Cure III < 50, Cure II < 70, Cure < 85) if ready, else any ready of Cure III/II/Cure. Cure IV dropped from the Tanker. Party entries flag pets; loose_enemies skips enemies on pets unless ctx.rescue_pets (state.AutoTankPetsMode 'On'; new global mode Off/On, default Off).
+- `_addon.build` 'Test37 (Tank3)'.
+
+**Finding (Verified by reading attacker.lua).** No "out of range -> move closer" adjustment exists: Attacker counts message 4 (out of range) / 5 (unable to see) on the player's own attacks and, with AutoDisengageMode on, disengages after 5. Pending as its own item.
+
+**Tunables.** tank_util.CureTiers {50 Cure III, 70 Cure II, 85 Cure}, CureHpp 85, CureRange 19; FirstOrder Flash, Provoke; LaterOrder Banish II, Banish, Holy.
+
+**Checks.** check_syntax PASS on 3 changed .lua files. Updated: tank_util_test 30, tanker_role_test 17. Full host suite 89 pass / 11 fail, same 11 files.
+
+**Pending.** Test37 checklist. Next candidates: healer coordination (tank cure first on the attacked member, claims), Healing/Ailments efficiency incl. Sneak/Invisible ordering, Mirror triangulation, out-of-range nudge.
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Resolver1 + Tank2 (Test36)
 
 Branch `test/menu-batch`. STACK: ... -> @2032e43 (Test34) -> @f99a256 (Test35) -> Resolver1 -> Tank2 + this docs commit. installed_base: f99a256 (Test35; A installing alongside Test36 per 07:18). Package Test36 = files changed since 2032e43 (cumulative over Test35, so A can install it over Test34 or Test35).

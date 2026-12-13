@@ -854,3 +854,7 @@ Every character now sends its queue to the others. The character the others **as
 
 **Auto Tank Mode** now knows whom each enemy is after, using the same target reader as EnemyBar2 (who it just hit, whom it's turning to face, and the game's own target field when it has one). The moment an enemy hits someone other than the tank, the tank reacts: **Flash, Provoke, Banish II, Banish or Holy** on that enemy first, then a **cure** on the member being hit if they're below 85% HP, and **Banishga** only when none of those can be used. Rescues rank with main-job cures. If the enemy has already gone back to the tank, the move is skipped. In the Queue window they read like "Flash > Crab (for Myrr)".
 
+### December 13, 2026 - Tank cures first, pets optional (Test37)
+
+**Auto Tank Mode:** after Flash and Provoke, the tank's next move is a **cure on the member being hit** when they're hurt (it draws more hate than a Banish): Cure III below 50% HP, Cure II below 70%, Cure below 85%. Then Banish II, Banish, Holy, and Banishga last. Pets can't take cures, so they're never cured. Enemies attacking **pets** are only pulled off with the new **Auto Tank Pets** mode set to On (Off by default).
+
