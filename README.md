@@ -850,3 +850,7 @@ Every character now sends its queue to the others. The character the others **as
 
 **Queue window:** the current action no longer shows a running-time counter.
 
+### December 13, 2026 - Auto Tank Mode sees who enemies are hitting (Test36)
+
+**Auto Tank Mode** now knows whom each enemy is after, using the same target reader as EnemyBar2 (who it just hit, whom it's turning to face, and the game's own target field when it has one). The moment an enemy hits someone other than the tank, the tank reacts: **Flash, Provoke, Banish II, Banish or Holy** on that enemy first, then a **cure** on the member being hit if they're below 85% HP, and **Banishga** only when none of those can be used. Rescues rank with main-job cures. If the enemy has already gone back to the tank, the move is skipped. In the Queue window they read like "Flash > Crab (for Myrr)".
+

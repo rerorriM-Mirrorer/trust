@@ -1,3 +1,20 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Resolver1 + Tank2 (Test36)
+
+Branch `test/menu-batch`. STACK: ... -> @2032e43 (Test34) -> @f99a256 (Test35) -> Resolver1 -> Tank2 + this docs commit. installed_base: f99a256 (Test35; A installing alongside Test36 per 07:18). Package Test36 = files changed since 2032e43 (cumulative over Test35, so A can install it over Test34 or Test35).
+
+**A's ask (07:18).** Include the resolver now; adjust Auto Tank Mode: Banishga only after Flash/Provoke/Holy or applicable cures; any enemy that hits should count; once-a-second checks probably not useful with the resolver. Later: more /BLU tank options; Cover for PLD (move between attacker and member). A turned off Clairvaux's Flash gambit.
+
+**What changed (Verified by host tests/reading).**
+- Resolver1: cylibs/util/target_resolver.lua = enemybar2 targetResolver.lua at test/target2-2026-12-13@de1d28a, unchanged except a 3-line header (enemy_targets_test compares the body when the enemybar2 clone is present). cylibs/battle/enemy_targets.lua: EnemyTargets.new(env); observe(act) records the first target of any action by a spawn_type 16 actor (victim id + clock); target_of(mob, candidates) runs resolver.resolve with that hit, the game field when set (status 1, target_index > 0), facing, per-enemy memo; records dropped after ForgetSeconds 30. can_turn assumed true (enemy debuffs not tracked in Trust yet; Inferred small effect).
+- Tank2: tank_util.victim(ctx, mob) uses ctx.victim_of (resolver) else target_index; loose_enemies stores mob.victim_index; choose order = single moves (Flash, Provoke, Banish II, Banish, Holy) on the first fresh loose mob in range, then a cure (Cure IV, III, II, Cure) on the member being hit when below CureHpp 85 and within CureRange 19, then Banishga (cluster rule unchanged). Tanker: own EnemyTargets; on_add subscribes WindowerEvents.Action and checks at once when a monster's action lands on anyone but the tank (throttle EventSeconds 0.3); timer backstop at most every PollSeconds 2; ctx party entries carry id/x/y/name and victim_of maps resolver ids to party indexes (pets included); priority ActionPriority.highest (999, Higher); validate also requires the enemy not back on the tank; display_name "<Move> > <target> (for <member>)".
+- `_addon.build` 'Test36 (Tank2+Resolver1)'.
+
+**Tunables.** EnemyTargets.Opts (facing_tolerance 0.15 rad, hit_seconds 4, facing_hold 0.6, blank_seconds 1), ForgetSeconds 30. tank_util.CureHpp 85, CureRange 19, CureOrder Cure IV..Cure; RetryDelay 6 s; ranges as before. Tanker.PollSeconds 2, EventSeconds 0.3.
+
+**Checks.** check_syntax PASS on 4 changed/new .lua files. New: enemy_targets_test 9. Updated: tank_util_test 22, tanker_role_test 16 (doubles give party entities ids and positions; monster target_index 0). Full host suite 89 pass / 11 fail, same 11 files.
+
+**Pending.** Test36 checklist. Not built: Cover/positioning between attacker and member; /BLU tank spells; Flank hold, AggroTarget and healers on the resolver; enemy debuff tracking for can_turn.
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Quiet2 + Queue7 (Test35)
 
 Branch `test/menu-batch`. STACK: ... -> @9d5e107 (Test33) -> @2032e43 (Test34) -> Quiet2 -> Queue7 + this docs commit. installed_base: 2032e43 (Test34, installed per A 2026-12-13 06:15 with Cioara's debug log). Package Test35 = files changed since 2032e43.
