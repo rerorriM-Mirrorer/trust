@@ -220,7 +220,7 @@ function ActionQueue:record_outcome(action, result)
 end
 
 function ActionQueue:handle_action_completed(a, success)
-	self:record_outcome(a, success and 'done' or 'failed')
+	self:record_outcome(a, self.interrupting and 'interrupted' or (success and 'done' or 'failed'))
 	self:on_action_end():trigger(a, success)
 
 	self.current_action:destroy()
@@ -273,7 +273,23 @@ function ActionQueue:push_action(action, check_duplicates)
 		self:perform_next_action()
 	else
 		self:on_action_queued():trigger(self)
+		-- Fork (Move4, A 2026-12-13): Move Priority Highest cancels the running Trust
+		-- action (a cast is stopped by the move itself); the player's own action and
+		-- another interrupt-level action are left alone.
+		self:interrupt_for(action)
 	end
+end
+
+function ActionQueue:interrupt_for(action)
+	local current = self.current_action
+	local level = (ActionPriority and ActionPriority.interrupt) or 1001
+	if not current or (action:getpriority() or 0) < level then return false end
+	if current.manual or (current:getpriority() or 0) >= level then return false end
+	self.interrupting = true
+	local ok, err = pcall(function() current:cancel() end)
+	self.interrupting = false
+	if not ok and self.debugging_enabled then print('interrupt: '..tostring(err)) end
+	return ok
 end
 
 -- Fork: removes the lowest-priority waiting action if it ranks below `action`.

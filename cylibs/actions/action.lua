@@ -31,6 +31,9 @@ ActionPriority.high = 3
 ActionPriority.highest = 999
 -- Fork (Manual1): an action the player pressed while Trust was busy; always first.
 ActionPriority.manual = 1000
+-- Fork (Move4, A 2026-12-13): Move Priority Highest. Above everything, and the queue
+-- cancels the running Trust action for it (never the player's own).
+ActionPriority.interrupt = 1001
 
 actions_created = 0
 actions_destroyed = 0

@@ -9,7 +9,9 @@
 local movement_settings = {}
 
 movement_settings.Defaults = { edge_distance = true, move_priority = 'Normal' }
-movement_settings.PriorityOptions = { 'Low', 'Normal', 'High' }
+-- Move4 (A 2026-12-13): Higher = level with main-job cures, songs and weapon skills;
+-- Highest = above every action, and cancels the running one (not your own).
+movement_settings.PriorityOptions = { 'Low', 'Normal', 'High', 'Higher', 'Highest' }
 
 local function movement()
     local ok, settings = pcall(function()
@@ -30,6 +32,8 @@ function movement_settings.priority()
     local value = (m and m.move_priority) or movement_settings.Defaults.move_priority
     if value == 'Low' then return ActionPriority.low end
     if value == 'High' then return ActionPriority.high end
+    if value == 'Higher' then return ActionPriority.highest end
+    if value == 'Highest' then return ActionPriority.interrupt end
     return ActionPriority.default
 end
 
