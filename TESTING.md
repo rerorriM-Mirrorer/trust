@@ -1,3 +1,22 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Mirror1 (Test39)
+
+Branch `test/menu-batch`. STACK: ... -> @69c3d9b (Test36, installed, Live) -> @2f44702 (Test37) -> @5c34bf3 (Test38, delivered) -> @d3b0d84 Mirror1 + this docs commit. installed_base: 69c3d9b. Package Test39 = files changed since 69c3d9b (cumulative over Test37/38).
+
+**A (2026-12-13 08:48).** Mirror triangulation next: Mirror Distance from the member weighted above Combat Distance from the target, so members don't overlap or crowd the enemy.
+
+**What changed (Verified by host tests/reading).**
+- New `cylibs/movement/mirror_triangulation.lua`: solve() = weighted alternating projection onto two rings (Mirror ring around the assisted member, Combat ring around the enemy), starting from where this character stands (picks its side); exact intersection when the rings meet, weighted compromise when they don't. plan() reads the member, their target (member.target_index, then ours; enemy alive, spawn_type 16, within 30 yalms of the member), radii via combat_distance.effective (body edges per the Movement setting).
+- New `cylibs/conditions/mirror_position.lua` ('move' / 'legacy') and `cylibs/battle/mirror.lua` (RunToLocation to the spot, face the enemy, stuck recovery tagged combat).
+- `combat_mode.lua`: Mirror gambit 1 = triangulate; gambit 2 = old catch-up, only when triangulation doesn't apply (toggle Off or no enemy).
+- `state.MirrorTriangulationMode` On/Off, default On (E7). `//trust attack triangulate [on|off|<weight>]`; `//trust cycle MirrorTriangulationMode`. Not yet on a menu page (Pending).
+- `_addon.build` 'Test39 (Mirror1)'; README section.
+
+**Tunables.** mirror_triangulation.MirrorWeight 3, CombatWeight 1, Iterations 30, TriggerDistance 1.0 yalm, ArriveDistance 0.6 yalm, MaxEnemyDistance 30 yalms.
+
+**Checks.** check_syntax (lupa lua51) PASS on 6 changed/new files; mirror_triangulation_test 20 pass; suite 90 pass / 11 fail, same 11 known.
+
+**Pending.** Live test of Mirror1 (and the Test37/38 tank cure list if not yet tried). Followers assisting the same member may pick the same side (each picks its nearer intersection); watch for overlap. Next: Heal1 (healer claims), Range1, Ailments1, Potency1.
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Tank3b (Test38)
 
 Branch `test/menu-batch`. STACK: ... -> @69c3d9b (Test36, installed, Live) -> @2f44702 (Test37, delivered; likely never installed) -> Tank3b + this docs commit. installed_base: 69c3d9b. Package Test38 = files changed since 69c3d9b (cumulative over Test37).
