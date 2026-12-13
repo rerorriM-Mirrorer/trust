@@ -15,6 +15,8 @@ function AttackTrustCommands.new(trust, trust_settings, action_queue)
     self:add_command('off', function(_) return self:handle_set_mode('AutoEngageMode', 'Off')  end, 'Disable engaging')
     self:add_command('engage', self.handle_set_engage_distance, 'Automatically engage mobs party is fighting', L{ ConfigItem.new('distance', 5, 30, 1, function(value) return value.." yalms" end, "Engage Distance"), })
     self:add_command('mirror', self.handle_set_mirror_distance, 'Automatically engage only if assist target is fighting', L{ ConfigItem.new('distance', 0.2, 10, 0.1, function(value) return value.." yalms" end, "Mirror Distance"), })
+    -- Fork (Mirror1): //trust attack triangulate [on|off|<mirror weight>]
+    self:add_command('triangulate', self.handle_triangulate, 'Mirror triangulation: on, off, or the Mirror Distance weight (Combat Distance counts 1)')
     self:add_command('distance', self.handle_set_combat_distance, 'Set the combat distance', L{ ConfigItem.new('distance', 1.0, 30.0, 0.1, function(value) return value.." yalms" end, "Combat Distance"), })
 
     return self
@@ -60,6 +62,24 @@ function AttackTrustCommands:handle_set_mirror_distance(_, distance)
 
     local success, _ = self:handle_set_mode('AutoEngageMode', 'Mirror')
     return success, message
+end
+
+-- // trust attack triangulate [on|off|<weight>]
+-- Fork (Mirror1, A 2026-12-13). The weight lasts until Trust reloads (tunable
+-- MirrorWeight in cylibs/movement/mirror_triangulation.lua, default 3).
+function AttackTrustCommands:handle_triangulate(_, arg)
+    local mirror_triangulation = require('cylibs/movement/mirror_triangulation')
+    arg = arg and arg:lower()
+    if arg == 'on' or arg == 'off' then
+        handle_set('MirrorTriangulationMode', arg == 'on' and 'On' or 'Off')
+    elseif arg and arg:match("^%d+%.?%d*$") then
+        mirror_triangulation.MirrorWeight = math.min(math.max(tonumber(arg), 0.1), 20)
+    elseif arg == nil then
+        handle_set('MirrorTriangulationMode', mirror_triangulation.enabled() and 'Off' or 'On')
+    end
+    return true, string.format("Mirror triangulation %s, Mirror weight %.1f, Combat weight %.1f",
+        mirror_triangulation.enabled() and 'On' or 'Off',
+        mirror_triangulation.MirrorWeight, mirror_triangulation.CombatWeight)
 end
 
 -- // trust attack engage [distance]

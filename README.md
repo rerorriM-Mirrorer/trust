@@ -858,3 +858,7 @@ Every character now sends its queue to the others. The character the others **as
 
 **Auto Tank Mode:** after Flash and Provoke, the tank's next move is a **cure on the member being hit** when they're hurt (it draws more hate than a Banish): Cure IV below 50% HP, Cure III below 65%, Cure II below 75%, Cure below 85% (Test38). Then Banish II, Banish, Holy, and Banishga last. Pets can't take cures, so they're never cured. Enemies attacking **pets** are only pulled off with the new **Auto Tank Pets** mode set to On (Off by default).
 
+
+### December 13, 2026 - Mirror stands between the member and the enemy (Test39)
+
+**Mirror** combat positioning now triangulates. Instead of running straight at the party member you assist, a Mirror character heads for the spot that is Mirror Distance from that member and Combat Distance from the enemy they're fighting, on whichever side it already stands. When both can't be true at once (say the member is standing well back), Mirror Distance counts three times as much as Combat Distance, so you stay with your member and lean toward the enemy. It moves once the spot is more than 1 yalm away and stops within 0.6. With no enemy to measure from, Mirror works as before. `//trust attack triangulate` toggles it (also `on` / `off`, or a number to set the Mirror weight until Trust reloads); `//trust cycle MirrorTriangulationMode` works too. On by default.

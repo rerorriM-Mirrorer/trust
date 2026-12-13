@@ -8,6 +8,8 @@ local flanking_util = require("cylibs/util/flanking_util")
 local Flank = require('cylibs/battle/flank')
 local FlankPositionCondition = require('cylibs/conditions/flank_position')
 local CombatDistanceCondition = require('cylibs/conditions/combat_distance')
+local MirrorPositionCondition = require('cylibs/conditions/mirror_position')
+local Mirror = require('cylibs/battle/mirror')
 
 local Gambiter = require('cylibs/trust/roles/gambiter')
 local CombatMode = setmetatable({}, {__index = Gambiter })
@@ -142,12 +144,23 @@ function CombatMode:set_combat_settings(combat_settings)
     local function mirror_distance_now() return self.mirror_distance end
     local function edge_now() return movement_settings.edges() end
 
+    -- Fork (Mirror1, A 2026-12-13): Mirror triangulation. First gambit: run to the spot at
+    -- Mirror Distance from the assisted member and Combat Distance from their enemy
+    -- (Mirror Distance weighted higher). Second gambit: the old Mirror (catch up to the
+    -- member), used only when triangulation is Off or there's no enemy to measure from.
     local gambit_settings = {
         Gambits = L{
             Gambit.new(GambitTarget.TargetType.Ally, L{
                 GambitCondition.new(ModeCondition.new('CombatMode', 'Mirror'), GambitTarget.TargetType.Self),
                 GambitCondition.new(IsAssistTargetCondition.new(), GambitTarget.TargetType.Ally),
                 GambitCondition.new(StatusCondition.new('Engaged'), GambitTarget.TargetType.Ally),
+                GambitCondition.new(MirrorPositionCondition.new('move', mirror_distance_now, combat_distance_now, edge_now), GambitTarget.TargetType.Ally),
+            }, Mirror.new(mirror_distance_now, combat_distance_now, edge_now), GambitTarget.TargetType.Enemy),
+            Gambit.new(GambitTarget.TargetType.Ally, L{
+                GambitCondition.new(ModeCondition.new('CombatMode', 'Mirror'), GambitTarget.TargetType.Self),
+                GambitCondition.new(IsAssistTargetCondition.new(), GambitTarget.TargetType.Ally),
+                GambitCondition.new(StatusCondition.new('Engaged'), GambitTarget.TargetType.Ally),
+                GambitCondition.new(MirrorPositionCondition.new('legacy', mirror_distance_now, combat_distance_now, edge_now), GambitTarget.TargetType.Ally),
                 GambitCondition.new(CombatDistanceCondition.new(mirror_distance_now, edge_now, true), GambitTarget.TargetType.Ally),
             }, RunTo.new(self.mirror_distance, nil, nil, edge_now), GambitTarget.TargetType.Enemy),
         }
