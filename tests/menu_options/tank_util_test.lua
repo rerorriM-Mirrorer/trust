@@ -58,16 +58,42 @@ check('acted 10s ago -> act again', c and c.name == 'Flash')
 -- Banishga
 local a = mob(20, 8, 0, 2)
 local b = mob(21, 10, 2, 3)
+-- Tank2 (A 2026-12-13): single-target moves first; Banishga only when none can be used.
 c = tu.choose(ctx({ main, a, b }), all, {}, 100)
-check('two loose close together -> Banishga', c and c.name == 'Banishga' and #c.marks == 2)
+check('two loose close together, Flash ready -> Flash first', c and c.name == 'Flash')
+c = tu.choose(ctx({ main, a, b }), { Banishga = true }, {}, 100)
+check('two loose close together, no single move -> Banishga', c and c.name == 'Banishga' and #c.marks == 2)
 local idle = mob(30, 12, 6, nil, { claim_id = 0, status = 0 })
-c = tu.choose(ctx({ main, a, b, idle }), all, {}, 100)
-check('uninvolved monster near cluster -> no Banishga, Flash instead', c and c.name == 'Flash')
+c = tu.choose(ctx({ main, a, b, idle }), { Banishga = true }, {}, 100)
+check('uninvolved monster near cluster -> no Banishga', c == nil)
 local spread = mob(21, 8, 15, 3)
 c = tu.choose(ctx({ main, a, spread }), all, {}, 100)
 check('two loose far apart -> Flash', c and c.name == 'Flash')
 c = tu.choose(ctx({ main, a, b }), { Flash = true }, {}, 100)
 check('Banishga not ready -> Flash', c and c.name == 'Flash')
+
+-- Tank2: a cure on the hurt member being hit, after single moves, before Banishga.
+local function ctxp(mobs)
+    local x = ctx(mobs)
+    x.party[2].x, x.party[2].y = 6, 0
+    x.party[3].x, x.party[3].y = 5, 5
+    return x
+end
+c = tu.choose(ctxp({ main, onMyrr }), { ['Cure III'] = true, ['Cure IV'] = true, Banishga = true }, {}, 100)
+check('no single move, Myrr hurt -> best cure on Myrr', c and c.name == 'Cure IV' and c.target.x == 6 and c.enemy.id == 11)
+c = tu.choose(ctxp({ main, onCioara }), { ['Cure IV'] = true }, {}, 100)
+check('member above CureHpp -> no cure', c == nil)
+c = tu.choose(ctxp({ main, onMyrr }), { Flash = true, ['Cure IV'] = true }, {}, 100)
+check('Flash ready -> Flash before the cure', c and c.name == 'Flash')
+-- Tank2: the resolver's answer (ctx.victim_of) replaces target_index.
+local x = ctx({ mob(40, 8, 0, 0), mob(41, 9, 0, 0) })
+x.victim_of = function(m) return m.id == 40 and 2 or 1 end
+local l = tu.loose_enemies(x)
+check('victim_of: only the mob after Myrr is loose', #l == 1 and l[1].id == 40 and l[1].victim_index == 2)
+c = tu.choose(x, { Flash = true }, {}, 100)
+check('victim_of: Flash on that mob', c and c.name == 'Flash' and c.target.id == 40)
+x.victim_of = function() return nil end
+check('victim_of nil (unknown) -> nothing loose', #tu.loose_enemies(x) == 0)
 
 print(string.format('tank_util_test: %d pass, %d fail', pass, fail))
 if fail > 0 then os.exit(1) end

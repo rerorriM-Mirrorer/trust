@@ -31,6 +31,11 @@ tank_util.BanishgaRange = 19
 tank_util.ClusterRadius = 7
 tank_util.SafetyRadius = 11
 tank_util.MinClusterSize = 2
+-- Fork (Tank2, A 2026-12-13): after the single-target moves, a cure on the member being
+-- hit (when hurt) also pulls hate; Banishga only when no single-target rescue is possible.
+tank_util.CureOrder = { 'Cure IV', 'Cure III', 'Cure II', 'Cure' }
+tank_util.CureRange = 19          -- yalms to the member being hit
+tank_util.CureHpp = 85            -- cure the member only below this HP %
 
 local function dist2d(a, b)
     local dx, dy = a.x - b.x, a.y - b.y
@@ -50,20 +55,29 @@ end
 --               (alter egos/trusts are party members) and their pets, the tank included
 --   max_range   ignore mobs further than this from the tank
 -- @treturn list Loose mobs, the one attacking the lowest-HP party member first, then nearest.
+-- Fork (Tank2): whom a mob is after, as a party index. ctx.victim_of (the shared target
+-- resolver: who it hit, turned to, or the game's field) when the role provides it;
+-- otherwise mob.target_index (always 0 for monsters in Windower, so it rarely helps).
+function tank_util.victim(ctx, mob)
+    if ctx.victim_of then return ctx.victim_of(mob) end
+    return mob.target_index
+end
+
 function tank_util.loose_enemies(ctx)
     local party_ids = {}
     for _, member in pairs(ctx.party) do party_ids[member.id] = true end
     local result = {}
     for _, mob in ipairs(ctx.mobs) do
-        if is_live_monster(mob) and mob.target_index ~= nil and mob.target_index ~= ctx.me.index
-                and ctx.party[mob.target_index] ~= nil
+        local v = is_live_monster(mob) and tank_util.victim(ctx, mob) or nil
+        if v ~= nil and v ~= ctx.me.index and ctx.party[v] ~= nil
                 and (mob.claim_id == nil or mob.claim_id == 0 or party_ids[mob.claim_id])
                 and dist2d(mob, ctx.me) <= ctx.max_range then
+            mob.victim_index = v
             result[#result + 1] = mob
         end
     end
     table.sort(result, function(a, b)
-        local ha, hb = ctx.party[a.target_index].hpp or 100, ctx.party[b.target_index].hpp or 100
+        local ha, hb = ctx.party[a.victim_index].hpp or 100, ctx.party[b.victim_index].hpp or 100
         if ha ~= hb then return ha < hb end
         return dist2d(a, ctx.me) < dist2d(b, ctx.me)
     end)
@@ -75,7 +89,8 @@ end
 -- party nor claimed by it.
 local function is_uninvolved(mob, ctx, party_ids)
     if not is_live_monster(mob) then return false end
-    if mob.target_index ~= nil and ctx.party[mob.target_index] ~= nil then return false end
+    local v = tank_util.victim(ctx, mob)
+    if v ~= nil and ctx.party[v] ~= nil then return false end
     if mob.claim_id ~= nil and mob.claim_id ~= 0 and party_ids[mob.claim_id] then return false end
     return true
 end
@@ -119,17 +134,30 @@ function tank_util.choose(ctx, ready, recent, now)
         if last == nil or now - last >= tank_util.RetryDelay then fresh[#fresh + 1] = mob end
     end
     if #fresh == 0 then return nil end
-    if ready.Banishga then
-        local center, caught = tank_util.aoe_center(ctx, fresh)
-        if center then return { name = 'Banishga', target = center, marks = caught } end
-    end
+    -- Tank2 (A 2026-12-13): single-target moves first, then a cure on the member being
+    -- hit, and Banishga only when none of those can be used.
     for _, mob in ipairs(fresh) do
         local d = dist2d(mob, ctx.me)
         for _, name in ipairs(tank_util.SingleOrder) do
             if ready[name] and d <= tank_util.Ranges[name] then
-                return { name = name, target = mob, marks = { mob } }
+                return { name = name, target = mob, enemy = mob, marks = { mob } }
             end
         end
+    end
+    for _, mob in ipairs(fresh) do
+        local member = ctx.party[mob.victim_index]
+        if member and member.x and (member.hpp or 100) < tank_util.CureHpp
+                and dist2d(member, ctx.me) <= tank_util.CureRange then
+            for _, name in ipairs(tank_util.CureOrder) do
+                if ready[name] then
+                    return { name = name, target = member, enemy = mob, marks = { mob } }
+                end
+            end
+        end
+    end
+    if ready.Banishga then
+        local center, caught = tank_util.aoe_center(ctx, fresh)
+        if center then return { name = 'Banishga', target = center, enemy = center, marks = caught } end
     end
     return nil
 end

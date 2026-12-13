@@ -13,6 +13,7 @@
 -- @name Tanker
 
 local tank_util = require('cylibs/util/tank_util')
+local EnemyTargets = require('cylibs/battle/enemy_targets')
 
 local Gambiter = require('cylibs/trust/roles/gambiter')
 local Tanker = setmetatable({}, { __index = Gambiter })
@@ -30,8 +31,44 @@ function Tanker.new(action_queue)
         ['Banish II'] = Spell.new('Banish II', L{}, L{}),
         Banish = Spell.new('Banish', L{}, L{}),
         Holy = Spell.new('Holy', L{}, L{}),
+        -- Tank2: a cure on the member being hit also pulls hate.
+        ['Cure IV'] = Spell.new('Cure IV', L{}, L{}),
+        ['Cure III'] = Spell.new('Cure III', L{}, L{}),
+        ['Cure II'] = Spell.new('Cure II', L{}, L{}),
+        Cure = Spell.new('Cure', L{}, L{}),
     }
+    -- Fork (Tank2, A 2026-12-13): whom each enemy is after, from its actions (who it
+    -- hit), the game's field and its facing (cylibs/util/target_resolver.lua, shared
+    -- with enemybar2). Windower gives monsters no target index, so the helper never
+    -- saw a loose enemy before this.
+    self.targets = EnemyTargets.new({
+        get_mob_by_id = function(id) return windower.ffxi.get_mob_by_id(id) end,
+        get_mob_by_index = function(index) return windower.ffxi.get_mob_by_index(index) end,
+        clock = os.clock,
+    })
+    self.last_poll = -100
+    self.last_event_check = -100
     return self
+end
+
+-- Tunables (E6)
+Tanker.PollSeconds = 2      -- s between backstop checks (catches enemies turning toward someone)
+Tanker.EventSeconds = 0.3   -- s; at most one hit-triggered check this often
+
+-------
+-- Tank2: check the moment an enemy's action lands on someone other than the tank.
+function Tanker:on_add()
+    Gambiter.on_add(self)
+    self.gambiter_dispose_bag:add(WindowerEvents.Action:addAction(function(act)
+        local enemy_id, victim_id = self.targets:observe(act)
+        if not enemy_id then return end
+        local me = windower.ffxi.get_player()
+        if not me or victim_id == me.id or me.status ~= 1 or not self:is_enabled() then return end
+        local now = os.clock()
+        if now - self.last_event_check < Tanker.EventSeconds then return end
+        self.last_event_check = now
+        self:check_gambits(true)
+    end), WindowerEvents.Action)
 end
 
 function Tanker:get_type()
@@ -52,8 +89,9 @@ end
 
 -- Tank2+: high (user request). Ahead of buffs, gambits and ordinary cures queued at the
 -- same time; emergency cures, weaponskills and skillchain steps (highest) still go first.
+-- Tank2 (A 2026-12-13): rescues rank with main-job cures and songs (Higher).
 function Tanker:get_priority()
-    return ActionPriority.high
+    return ActionPriority.highest or ActionPriority.high
 end
 
 -- Known, off cooldown, and (for spells) enough MP.
@@ -80,14 +118,19 @@ function Tanker:get_context(player)
     if me == nil then
         return nil
     end
-    local party = {}
+    local party, by_id, candidates = {}, {}, {}
+    local function add(mob, hpp, name)
+        party[mob.index] = { id = mob.id, hpp = hpp, x = mob.x, y = mob.y, index = mob.index, name = name or mob.name }
+        by_id[mob.id] = mob.index
+        candidates[#candidates + 1] = mob
+    end
     for key, member in pairs(windower.ffxi.get_party()) do
         if type(member) == 'table' and type(key) == 'string' and key:match('^p%d$') and member.mob then
-            party[member.mob.index] = { id = member.mob.id, hpp = member.hpp }
+            add(member.mob, member.hpp, member.name)
             -- Pets count too: an enemy hitting Myrr's avatar or a puppet is loose.
             local pet = member.mob.pet_index and windower.ffxi.get_mob_by_index(member.mob.pet_index)
             if pet and pet.hpp and pet.hpp > 0 then
-                party[pet.index] = { id = pet.id, hpp = pet.hpp }
+                add(pet, pet.hpp)
             end
         end
     end
@@ -97,12 +140,24 @@ function Tanker:get_context(player)
             mobs[#mobs + 1] = mob
         end
     end
-    return { me = me, party = party, mobs = mobs, max_range = tank_util.FlashRange + 1 }
+    local targets = self.targets
+    return { me = me, party = party, mobs = mobs, candidates = candidates, max_range = tank_util.FlashRange + 1,
+        victim_of = function(mob)
+            local id = targets:target_of(mob, candidates)
+            return id and by_id[id] or nil
+        end }
 end
 
-function Tanker:check_gambits()
+-- force: an enemy just hit someone other than the tank (Tank2); otherwise the backstop
+-- runs at most every PollSeconds.
+function Tanker:check_gambits(force)
+    if force ~= true then force = false end
     if not self:is_enabled() or (os.clock() - self.last_gambit_time) < self:get_cooldown() then
         return
+    end
+    if not force then
+        if os.clock() - self.last_poll < Tanker.PollSeconds then return end
+        self.last_poll = os.clock()
     end
     if self.action_queue.pull_action or self.action_queue:has_action(self:get_action_identifier()) then
         return
@@ -124,11 +179,13 @@ function Tanker:check_gambits()
     if choice == nil then
         return
     end
-    self:perform_choice(choice, now)
+    self:perform_choice(choice, now, ctx)
 end
 
-function Tanker:perform_choice(choice, now)
+function Tanker:perform_choice(choice, now, ctx)
     local target_index, target_id = choice.target.index, choice.target.id
+    local enemy = choice.enemy or choice.target
+    local enemy_index, enemy_id = enemy.index, enemy.id
     local action = self.abilities[choice.name]:to_action(target_index, self:get_player())
     if action == nil then
         return
@@ -141,12 +198,20 @@ function Tanker:perform_choice(choice, now)
     action.identifier = self:get_action_identifier()
     -- Re-check just before it fires: the enemy must still exist and not be attacking us
     -- already (another party member may have pulled it, or it died).
+    -- Tank2: in the Queue window, "Flash > Crab (for Myrr)".
+    local victim = ctx and enemy.victim_index and ctx.party[enemy.victim_index]
+    action.display_name = choice.name..' > '..tostring(choice.target.name or 'enemy')
+        ..(victim and victim.name and (' (for '..victim.name..')') or '')
     action.validate = function()
         if not self:is_enabled() then return false end
-        local mob = windower.ffxi.get_mob_by_index(target_index)
+        local target = windower.ffxi.get_mob_by_index(target_index)
+        local mob = windower.ffxi.get_mob_by_index(enemy_index)
         local p = windower.ffxi.get_player()
-        return mob ~= nil and mob.id == target_id and (mob.hpp or 0) > 0
-            and p ~= nil and mob.target_index ~= p.index
+        if target == nil or target.id ~= target_id or (target.hpp or 0) <= 0 then return false end
+        if mob == nil or mob.id ~= enemy_id or (mob.hpp or 0) <= 0 or p == nil then return false end
+        -- Tank2: skip it if the enemy is already back on the tank.
+        local after = self.targets:target_of(mob, ctx and ctx.candidates or nil)
+        return after ~= p.id
     end
     if logger.isEnabled then
         logger.notice(self.__class, 'perform_choice', choice.name, choice.target.name or target_index)
