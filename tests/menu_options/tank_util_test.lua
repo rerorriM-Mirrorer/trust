@@ -79,12 +79,34 @@ local function ctxp(mobs)
     x.party[3].x, x.party[3].y = 5, 5
     return x
 end
-c = tu.choose(ctxp({ main, onMyrr }), { ['Cure III'] = true, ['Cure IV'] = true, Banishga = true }, {}, 100)
-check('no single move, Myrr hurt -> best cure on Myrr', c and c.name == 'Cure IV' and c.target.x == 6 and c.enemy.id == 11)
-c = tu.choose(ctxp({ main, onCioara }), { ['Cure IV'] = true }, {}, 100)
+local cures = { Cure = true, ['Cure II'] = true, ['Cure III'] = true }
+c = tu.choose(ctxp({ main, onMyrr }), { Cure = true, ['Cure II'] = true, ['Cure III'] = true, Banishga = true }, {}, 100)
+check('Myrr at 40% -> Cure III on Myrr', c and c.name == 'Cure III' and c.target.x == 6 and c.enemy.id == 11)
+c = tu.choose(ctxp({ main, onCioara }), cures, {}, 100)
 check('member above CureHpp -> no cure', c == nil)
-c = tu.choose(ctxp({ main, onMyrr }), { Flash = true, ['Cure IV'] = true }, {}, 100)
+c = tu.choose(ctxp({ main, onMyrr }), { Flash = true, ['Cure III'] = true }, {}, 100)
 check('Flash ready -> Flash before the cure', c and c.name == 'Flash')
+-- Tank3: the cure goes before Banish II/Banish/Holy; sized to HP.
+c = tu.choose(ctxp({ main, onMyrr }), { ['Banish II'] = true, ['Cure III'] = true }, {}, 100)
+check('Tank3: cure before Banish II', c and c.name == 'Cure III')
+local x3 = ctxp({ main, onMyrr }); x3.party[2].hpp = 65
+c = tu.choose(x3, cures, {}, 100)
+check('Tank3: 65% -> Cure II', c and c.name == 'Cure II')
+x3.party[2].hpp = 80
+c = tu.choose(x3, cures, {}, 100)
+check('Tank3: 80% -> Cure', c and c.name == 'Cure')
+x3.party[2].hpp = 40
+c = tu.choose(x3, { Cure = true }, {}, 100)
+check('Tank3: only Cure ready -> Cure', c and c.name == 'Cure')
+x3.party[2].hpp = 90
+c = tu.choose(x3, { ['Banish II'] = true, ['Cure III'] = true }, {}, 100)
+check('Tank3: member healthy -> Banish II', c and c.name == 'Banish II')
+-- Tank3: pets are rescued only with rescue_pets, and never cured.
+local xp = ctxp({ main, onMyrr }); xp.party[2].pet = true
+check('Tank3: enemy on a pet not loose by default', #tu.loose_enemies(xp) == 0)
+xp.rescue_pets = true
+c = tu.choose(xp, { ['Cure III'] = true, ['Banish II'] = true }, {}, 100)
+check('Tank3: rescue_pets -> Banish II, never a cure on the pet', c and c.name == 'Banish II')
 -- Tank2: the resolver's answer (ctx.victim_of) replaces target_index.
 local x = ctx({ mob(40, 8, 0, 0), mob(41, 9, 0, 0) })
 x.victim_of = function(m) return m.id == 40 and 2 or 1 end

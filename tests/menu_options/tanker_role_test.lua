@@ -98,6 +98,9 @@ player.vitals.mp = 100; now = 140; pushed = {}
 mobs[11] = nil
 mobs[12] = { id = 12, index = 12, x = 6, y = 0, spawn_type = 16, hpp = 100, status = 1, target_index = 0, claim_id = 102, name = 'Bat' }
 hit(12, 105)
+check('Tank3: enemy on a pet ignored with Auto Tank Pets Off', #pushed == 0)
+state.AutoTankPetsMode = { value = 'On' }; now = 141
+hit(12, 105)
 check("enemy on a party member's pet is loose -> Flash", pushed[1] and pushed[1].name == 'Flash' and pushed[1].target_index == 12
     and pushed[1].display_name == 'Flash > Bat (for Carbuncle)')
 known.Flash = false; pushed = {}; now = 160

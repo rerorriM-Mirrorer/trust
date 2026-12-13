@@ -32,7 +32,6 @@ function Tanker.new(action_queue)
         Banish = Spell.new('Banish', L{}, L{}),
         Holy = Spell.new('Holy', L{}, L{}),
         -- Tank2: a cure on the member being hit also pulls hate.
-        ['Cure IV'] = Spell.new('Cure IV', L{}, L{}),
         ['Cure III'] = Spell.new('Cure III', L{}, L{}),
         ['Cure II'] = Spell.new('Cure II', L{}, L{}),
         Cure = Spell.new('Cure', L{}, L{}),
@@ -119,8 +118,8 @@ function Tanker:get_context(player)
         return nil
     end
     local party, by_id, candidates = {}, {}, {}
-    local function add(mob, hpp, name)
-        party[mob.index] = { id = mob.id, hpp = hpp, x = mob.x, y = mob.y, index = mob.index, name = name or mob.name }
+    local function add(mob, hpp, name, pet)
+        party[mob.index] = { id = mob.id, hpp = hpp, x = mob.x, y = mob.y, index = mob.index, name = name or mob.name, pet = pet }
         by_id[mob.id] = mob.index
         candidates[#candidates + 1] = mob
     end
@@ -130,7 +129,7 @@ function Tanker:get_context(player)
             -- Pets count too: an enemy hitting Myrr's avatar or a puppet is loose.
             local pet = member.mob.pet_index and windower.ffxi.get_mob_by_index(member.mob.pet_index)
             if pet and pet.hpp and pet.hpp > 0 then
-                add(pet, pet.hpp)
+                add(pet, pet.hpp, nil, true)
             end
         end
     end
@@ -141,7 +140,10 @@ function Tanker:get_context(player)
         end
     end
     local targets = self.targets
-    return { me = me, party = party, mobs = mobs, candidates = candidates, max_range = tank_util.FlashRange + 1,
+    -- Tank3: pets are only rescued with Auto Tank Pets On (default Off).
+    local rescue_pets = state.AutoTankPetsMode ~= nil and state.AutoTankPetsMode.value == 'On'
+    return { me = me, party = party, mobs = mobs, candidates = candidates, rescue_pets = rescue_pets,
+        max_range = tank_util.FlashRange + 1,
         victim_of = function(mob)
             local id = targets:target_of(mob, candidates)
             return id and by_id[id] or nil

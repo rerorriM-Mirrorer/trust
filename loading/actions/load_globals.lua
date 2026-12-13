@@ -43,6 +43,11 @@ function LoadGlobalsAction:perform()
     state.AutoTankMode = M{['description'] = 'Auto Tank Mode', 'Off', 'Auto'}
     state.AutoTankMode:set_description('Auto', "Use job abilities and spells to maintain hate on the mob. PLD also Flashes, Provokes or Banishgas enemies attacking other party members.")
 
+    -- Fork (Tank3, A 2026-12-13): with Auto Tank Mode, also pull enemies off party pets.
+    state.AutoTankPetsMode = M{['description'] = 'Auto Tank Pets', 'Off', 'On'}
+    state.AutoTankPetsMode:set_description('Off', "Auto Tank Mode leaves enemies on pets alone.")
+    state.AutoTankPetsMode:set_description('On', "Auto Tank Mode also pulls enemies off party pets (avatars, puppets, wyverns).")
+
     self:complete(true)
 end
 
