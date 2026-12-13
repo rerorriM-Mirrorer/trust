@@ -417,6 +417,18 @@ function GeneralTrustCommands:handle_queue(_, option, value, ...)
         end
         addon_system_message('Queue | window '..((widget and widget:isEnabled()) and 'on' or 'off')
             ..', listing '..QueueViewModel.MaxNext..' next')
+        -- Queue3: who this character hears from, and whether it shows the party view.
+        local share = windower.trust and windower.trust.queue_share
+        if share then
+            local followers = share:followers()
+            addon_system_message('Queue | party view '..(#followers > 0 and ('on (assisted by '..table.concat(followers, ', ')..')')
+                or 'off (nobody assists this character)'))
+            for _, block in ipairs(share:blocks()) do
+                local peer = share.peers[block.name]
+                addon_system_message(string.format('Queue | %s assists %s, %.0fs ago%s', block.name,
+                    peer.assist or '?', share.options.clock() - peer.at, block.stale and ' (no update)' or ''))
+            end
+        end
         return true
     elseif option == 'on' or option == 'off' then
         if value ~= nil then return false, usage end

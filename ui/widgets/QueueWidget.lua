@@ -4,7 +4,8 @@
 -- (Holding), and what just ended (Last: done / failed / skipped).
 --
 -- Read-only. Words come from cylibs/actions/queue_view_model.lua; this file only draws
--- them. Drag the title to move it (saved per character, like the other widgets).
+-- them. Queue3: on the character the others assist, their Now/Holding rows follow,
+-- under each character's name (cylibs/trust/queue_share.lua). Drag the title to move it (saved per character, like the other widgets).
 -- On/off: //trust queue [on|off] (saved, default on). Rows: //trust queue next <n>.
 -- @class module
 -- @name QueueWidget
@@ -37,6 +38,8 @@ end
 QueueWidget.Text = style(Color.white)
 QueueWidget.HoldText = style(Color.yellow)
 QueueWidget.DimText = style(Color.lightGrey)
+-- Queue3: character names in the party view.
+QueueWidget.NameText = style(Color.new(255, 120, 200, 255))
 
 local function cut(line)
     if #line > QueueWidget.MaxChars then
@@ -47,8 +50,15 @@ end
 
 local function styleFor(line)
     if line:find('^Holding:') then return QueueWidget.HoldText end
-    if line:find('^Last:') or line:find('^  %+') then return QueueWidget.DimText end
+    if line:find('^Last:') or line:find('^  %+') or line:find(' %(no update%)$') then return QueueWidget.DimText end
+    -- Queue3: a party-view name row has no "Label:" in it.
+    if not line:find(':', 1, true) then return QueueWidget.NameText end
     return QueueWidget.Text
+end
+
+-- Queue3: the party share (windower.trust.queue_share), when Trust has one.
+local function share()
+    return windower and windower.trust and windower.trust.queue_share
 end
 
 function QueueWidget.new(frame, actionQueue, enabled)
@@ -93,8 +103,15 @@ function QueueWidget:refresh(force)
         return
     end
     local snapshot = QueueViewModel.snapshot(self.actionQueue)
+    local rows = QueueViewModel.lines(snapshot)
+    -- Queue3: as the character the others assist, add their queues below ours.
+    local party = share()
+    if party then
+        local ok, withParty = pcall(party.rows, party, rows)
+        if ok and withParty then rows = withParty end
+    end
     local lines = {}
-    for i, line in ipairs(QueueViewModel.lines(snapshot)) do
+    for i, line in ipairs(rows) do
         lines[i] = cut(line)
     end
 

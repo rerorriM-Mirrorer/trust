@@ -6,7 +6,7 @@ function L(t) return setmetatable(t or {}, list_mt) end
 
 local file = assert(io.open('ui/widgets/QueueWidget.lua')); local source = file:read('*a'); file:close()
 for name in source:gmatch("require%('([^']+)'%)") do package.loaded[name] = package.loaded[name] or {} end
-package.loaded['cylibs/ui/views/color'] = { white = 'white', lightGrey = 'grey', yellow = 'yellow', clear = 'clear' }
+package.loaded['cylibs/ui/views/color'] = { white = 'white', lightGrey = 'grey', yellow = 'yellow', clear = 'clear', new = function() return 'blue' end }
 package.loaded['cylibs/ui/style/text_style'].new = function(_, _, _, _, color) return { color = color } end
 package.loaded['cylibs/ui/collection_view/index_path'].new = function(s, r) return { section = s, row = r } end
 package.loaded['cylibs/ui/collection_view/items/text_item'].new = function(text, style) return { text = text, style = style } end
@@ -64,4 +64,17 @@ ops = {}; widget:refresh(); assert(#ops == 0, 'off draws nothing')
 widget:setVisible(true); assert(visible == false, 'WidgetManager cannot show an Off window')
 widget:setEnabled(true)
 assert(visible == true and running, 'on shows and restarts')
-print('PASS queue_widget_test 10')
+-- Queue3: the party share's rows are drawn; names blue, stale names grey.
+windower = { trust = { queue_share = { rows = function(_, own)
+    return { 'Cioara', own[1], 'Myrr', 'Now: Haste', 'Clairvaux (no update)', '  +2 more' } end } } }
+lines = { 'Now: Dia > Crab' }
+widget:refresh()
+assert(rows[1].text == 'Cioara' and rows[1].style.color == 'blue', 'own name row')
+assert(rows[2].text == 'Now: Dia > Crab' and rows[2].style.color == 'white')
+assert(rows[3].style.color == 'blue' and rows[5].style.color == 'grey' and rows[6].style.color == 'grey', 'name / stale / more colours')
+-- A share that errors leaves the window on its own rows.
+windower.trust.queue_share = { rows = function() error('boom') end }
+widget:refresh()
+assert(rows[1].text == 'Now: Dia > Crab' and rows[2] == nil, 'share error ignored')
+windower = nil
+print('PASS queue_widget_test 14')

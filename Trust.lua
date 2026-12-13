@@ -3,7 +3,7 @@ _addon.commands = {'Trust','trust'}
 _addon.name = 'Trust'
 _addon.version = '17.7.3'
 -- Fork: package label, bumped with every test package (A 2026-12-11). Shown by //trust version.
-_addon.build = 'Test30 (Queue1 fix)'
+_addon.build = 'Test31 (Queue3 party)'
 _addon.release_notes = ""
 _addon.release_url = "https://github.com/cyritegamestudios/trust/releases"
 _addon.start_time = os.time()
@@ -12,6 +12,8 @@ _addon.timeout = nil
 windower.trust = {}
 local controller_menu
 local control_publish
+local queue_share
+local queue_share_event
 local movement_receiver
 local widget_autohide
 local widget_autohide_events
@@ -505,6 +507,25 @@ function load_ui()
             return menu,focus,mode,character and character.id
         end})
     windower.trust.controller_menu=controller_menu
+    -- Fork (Queue3, A 2026-12-12): every character sends its Queue lines to the other
+    -- Trust clients; the one the others assist shows them in its Queue window.
+    if queue_share then queue_share:close() end
+    if queue_share_event then windower.unregister_event(queue_share_event) end
+    local QueueViewModel=require('cylibs/actions/queue_view_model')
+    local function ipc_mode() return state and state.IpcMode and state.IpcMode.value or 'All' end
+    queue_share=require('cylibs/trust/queue_share').new({
+        send=function(text) windower.send_ipc_message(text) end,
+        name=function() local p=windower.ffxi.get_player(); return p and p.name end,
+        assist=function()
+            local target=player and player.party and player.party:get_assist_target()
+            return target and target:get_name()
+        end,
+        lines=function() return QueueViewModel.lines(QueueViewModel.snapshot(action_queue)) end,
+        clock=require('socket').gettime,
+        can_send=function() local m=ipc_mode(); return m=='All' or m=='Send' end,
+        can_receive=function() local m=ipc_mode(); return m=='All' or m=='Receive' end})
+    queue_share_event=windower.register_event('ipc message',function(message) queue_share:receive(message) end)
+    windower.trust.queue_share=queue_share
     -- xivcrossbar Trust toggle slots read this character's control state.
     if control_publish then control_publish:close() end
     control_publish=require('cylibs/trust/control_publish').new({
@@ -928,6 +949,9 @@ function unloaded()
     if controller_menu then controller_menu:close();controller_menu=nil end
     windower.trust.controller_menu=nil
     if control_publish then control_publish:close();control_publish=nil end
+    if queue_share then queue_share:close();queue_share=nil end
+    if queue_share_event then windower.unregister_event(queue_share_event);queue_share_event=nil end
+    windower.trust.queue_share=nil
     if user_events then
         for _,event in pairs(user_events) do
             windower.unregister_event(event)
@@ -1045,6 +1069,7 @@ windower.register_event('prerender', function()
     end
     if controller_menu then controller_menu:tick() end
     if control_publish then control_publish:tick() end
+    if queue_share then queue_share:tick() end
     if movement_receiver then movement_receiver:tick() end
     if widget_autohide then widget_autohide:tick() end
     if autorun_monitor then autorun_monitor:update() end
