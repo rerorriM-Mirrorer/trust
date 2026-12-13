@@ -24,6 +24,10 @@ local avatar_to_blood_pacts = T{
     Odin = L{},
 }
 
+-- Fork (Spirit1): every avatar (not the elemental spirits).
+Summoner.AvatarNames = L{ 'Carbuncle', 'Cait Sith', 'Ifrit', 'Shiva', 'Garuda', 'Titan', 'Ramuh',
+    'Leviathan', 'Fenrir', 'Diabolos', 'Siren', 'Atomos', 'Alexander', 'Odin' }
+
 -------
 -- Default initializer for a new Summoner.
 -- @treturn SMN A Summoner
@@ -119,6 +123,11 @@ function Summoner:get_conditions_for_ability(ability)
     if ability.get_ability_id and (res.spells[ability:get_ability_id()] and res.spells[ability:get_ability_id()].type == 'SummonerPact'
             or res.job_abilities[ability:get_ability_id()] and res.job_abilities[ability:get_ability_id()].type == 'BloodPactWard') then
         conditions:append(NotCondition.new(L{InTownCondition.new()}))
+    end
+    -- Fork (Spirit1, A 2026-12-13): Assault only with an avatar out, never with an
+    -- elemental spirit (summoned for Elemental Siphon).
+    if ability.get_name and ability:get_name() == 'Assault' then
+        conditions:append(HasPetCondition.new(Summoner.AvatarNames))
     end
     return conditions
 end
