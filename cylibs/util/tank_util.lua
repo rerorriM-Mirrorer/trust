@@ -36,13 +36,14 @@ tank_util.MinClusterSize = 2
 -- Tank3 (A 2026-12-13): the hate moves come first (Flash, Provoke), then a cure on the
 -- member being hit (it draws more hate than a Banish), then the Banishes and Holy, then
 -- Banishga. The cure is sized to the member's HP: the first tier whose HP limit the
--- member is under (Cure III below 50%, Cure II below 70%, Cure below CureHpp), falling
+-- member is under (Tank3b: Cure IV below 50%, Cure III below 65%, Cure II below 75%,
+-- Cure below CureHpp), falling
 -- back to whichever other cure is ready. Pets can't take cures; pets are only rescued
 -- when ctx.rescue_pets (Auto Tank Pets mode, Off by default).
 tank_util.FirstOrder = { 'Flash', 'Provoke' }
 tank_util.LaterOrder = { 'Banish II', 'Banish', 'Holy' }
-tank_util.CureTiers = { { 50, 'Cure III' }, { 70, 'Cure II' }, { 85, 'Cure' } }
-tank_util.CureOrder = { 'Cure III', 'Cure II', 'Cure' }
+tank_util.CureTiers = { { 50, 'Cure IV' }, { 65, 'Cure III' }, { 75, 'Cure II' }, { 85, 'Cure' } }
+tank_util.CureOrder = { 'Cure IV', 'Cure III', 'Cure II', 'Cure' }
 tank_util.CureRange = 19          -- yalms to the member being hit
 tank_util.CureHpp = 85            -- cure the member only below this HP %
 

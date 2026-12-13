@@ -79,9 +79,11 @@ local function ctxp(mobs)
     x.party[3].x, x.party[3].y = 5, 5
     return x
 end
-local cures = { Cure = true, ['Cure II'] = true, ['Cure III'] = true }
-c = tu.choose(ctxp({ main, onMyrr }), { Cure = true, ['Cure II'] = true, ['Cure III'] = true, Banishga = true }, {}, 100)
-check('Myrr at 40% -> Cure III on Myrr', c and c.name == 'Cure III' and c.target.x == 6 and c.enemy.id == 11)
+local cures = { Cure = true, ['Cure II'] = true, ['Cure III'] = true, ['Cure IV'] = true }
+c = tu.choose(ctxp({ main, onMyrr }), { Cure = true, ['Cure II'] = true, ['Cure III'] = true, ['Cure IV'] = true, Banishga = true }, {}, 100)
+check('Myrr at 40% -> Cure IV on Myrr', c and c.name == 'Cure IV' and c.target.x == 6 and c.enemy.id == 11)
+c = tu.choose(ctxp({ main, onMyrr }), { ['Cure III'] = true }, {}, 100)
+check('Tank3b: 40%, only Cure III ready -> Cure III', c and c.name == 'Cure III')
 c = tu.choose(ctxp({ main, onCioara }), cures, {}, 100)
 check('member above CureHpp -> no cure', c == nil)
 c = tu.choose(ctxp({ main, onMyrr }), { Flash = true, ['Cure III'] = true }, {}, 100)
@@ -89,9 +91,12 @@ check('Flash ready -> Flash before the cure', c and c.name == 'Flash')
 -- Tank3: the cure goes before Banish II/Banish/Holy; sized to HP.
 c = tu.choose(ctxp({ main, onMyrr }), { ['Banish II'] = true, ['Cure III'] = true }, {}, 100)
 check('Tank3: cure before Banish II', c and c.name == 'Cure III')
-local x3 = ctxp({ main, onMyrr }); x3.party[2].hpp = 65
+local x3 = ctxp({ main, onMyrr }); x3.party[2].hpp = 60
 c = tu.choose(x3, cures, {}, 100)
-check('Tank3: 65% -> Cure II', c and c.name == 'Cure II')
+check('Tank3b: 60% -> Cure III', c and c.name == 'Cure III')
+x3.party[2].hpp = 70
+c = tu.choose(x3, cures, {}, 100)
+check('Tank3b: 70% -> Cure II', c and c.name == 'Cure II')
 x3.party[2].hpp = 80
 c = tu.choose(x3, cures, {}, 100)
 check('Tank3: 80% -> Cure', c and c.name == 'Cure')

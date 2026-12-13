@@ -32,6 +32,7 @@ function Tanker.new(action_queue)
         Banish = Spell.new('Banish', L{}, L{}),
         Holy = Spell.new('Holy', L{}, L{}),
         -- Tank2: a cure on the member being hit also pulls hate.
+        ['Cure IV'] = Spell.new('Cure IV', L{}, L{}),
         ['Cure III'] = Spell.new('Cure III', L{}, L{}),
         ['Cure II'] = Spell.new('Cure II', L{}, L{}),
         Cure = Spell.new('Cure', L{}, L{}),
