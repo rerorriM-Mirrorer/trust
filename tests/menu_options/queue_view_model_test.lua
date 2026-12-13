@@ -35,7 +35,7 @@ check(snap.now.label == 'Cure IV > Myrr' and math.abs(snap.now.seconds - 1.5) < 
 check(#snap.next == 2 and snap.next[1] == 'Protect' and snap.next[2] == 'Dia > Crab', 'next in order')
 check(snap.waiting == 4 and snap.hold == nil, 'nothing holding')
 local lines = VM.lines(snap)
-check(lines[1] == 'Now: Cure IV > Myrr (2s)' and lines[2] == 'Next: Protect' and lines[4] == '  +2 more', table.concat(lines, '|'))
+check(lines[1] == 'Now: Cure IV > Myrr' and lines[2] == 'Next: Protect' and lines[4] == '  +2 more', table.concat(lines, '|'))
 
 -- Hold reasons, in order.
 queue.hold_until, queue.hold_reason = 101.25, 'your action'

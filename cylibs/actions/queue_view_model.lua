@@ -211,9 +211,10 @@ end
 -- them by colour; chat and the party share keep them.
 function QueueViewModel.lines(snapshot)
     local lines = {}
+    -- Queue7 (A 2026-12-13): no running-time counter on the current action (the
+    -- snapshot still carries now.seconds for anything that wants it).
     if snapshot.now then
-        local seconds = snapshot.now.seconds and string.format(' (%.0fs)', snapshot.now.seconds) or ''
-        lines[#lines + 1] = 'Now: '..snapshot.now.label..seconds
+        lines[#lines + 1] = 'Now: '..snapshot.now.label
     end
     if snapshot.hold then
         -- "Holding for Skillchain: Predator Claws", otherwise "Holding: <reason>".
