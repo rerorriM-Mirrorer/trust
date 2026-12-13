@@ -1,3 +1,26 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Queue4 + Move4 + Chain3 + Quiet1 + Settle1 + List5 (Test32)
+
+Branch `test/menu-batch`. STACK: ... -> @ac0c8d0 (Test30) -> @415b960 (Queue3, Test31) -> ab77a7b Queue4 -> 98c2058 Move4 -> 37a34cc Chain3 -> 3b4831f Quiet1 -> 0f4a565 Settle1 -> 89fde85 List5 + this docs commit. installed_base: 415b960 (Test31, installed and Live per A 2026-12-13 01:29). Package Test32 = files changed since 415b960.
+
+**Live (A, Test31).** Party queue "works great", no noticeable lag; `//trust queue off` and `//trust queue` work. Tags editing works. Cioara often showed "Holding: you are moving" while standing still flanking (cause below). Settings uploaded: settle_time 0.3 on Cioara/Clairvaux/Myrr; widgets.queue false on Clairvaux and Myrr.
+
+**What changed (Verified by host tests/reading).**
+- Queue4: QueueWidget shows no Now:/Next: labels: running action white, queued actions Color.yellow (the menu's "selected" colour), Holding Color.red (soft red) placed where Now would be (under a running action, or first), Last and Idle grey, names light blue. Rows diff on the full labelled line. LastSeconds = math.huge (Last stays). hold_reason no longer reports movement_suspended: takeover.apply sets it after a stick takeover and it only drops Trust's own movement actions (run*) until a follow request; spells/abilities keep running (Verified by reading takeover.lua, action_queue push_action). `//trust queue status` prints a note when it is set.
+- Move4: PriorityOptions Low, Normal, High, Higher, Highest. Higher = ActionPriority.highest (999, main-job cures, songs, weapon skills); Highest = new ActionPriority.interrupt 1001 (above manual 1000). ActionQueue:interrupt_for cancels the running action when an interrupt-level action is queued, except the player's own (manual) or another interrupt-level action; Last says "interrupted". Inferred: the move itself stops the in-game cast.
+- Chain3: closer rows "Ability (Actor)" with ability icon (FFXIAssetManager.imageItemForAbility); greyed when off or unavailable (picker isEnabled); info line "On/Off, ready now / available / nobody has it right now". Add picker rows "Ability (Member)" with icons.
+- Quiet1: should_check_version false (no upstream manifest check); windower.open_url replaced in Trust's Lua state by a chat note; Help menu = Commands (chat list), Debug; main menu = Status, Settings, Help (Donate, Discord, Wiki, Multi-Boxing, Support removed).
+- Settle1: recovery SETTLE_TIME 0.3 s overrides saved settle_time; row removed from the Recovery menu.
+- List5: in a condition's options, Escape/Circle (DIK 1) returns to the Conditions list in one press; with save_on_exit on and a changed draft it saves first (stays if invalid); off: back without saving.
+- `_addon.build` 'Test32 (Queue4+Move4+Chain3)'.
+
+**Tunables.** QueueViewModel.LastSeconds math.huge. ActionPriority.interrupt 1001. recovery SETTLE_TIME 0.3 s.
+
+**Checks.** check_syntax PASS on 12 changed .lua files. New: move_interrupt_test 12, closer_rows_test 7, condition_list_confirm_test List5 5. Updated: queue_view_model_test, queue_widget_test 18, stuck_recovery_wiring_test (Recovery 13 rows), fanout_settle_test (0.3 s; progress case at 0.5 yalm/s). Full host suite 85 pass / 11 fail, same 11 files.
+
+**Not built (planned).** All Blood Pacts on SMN without an avatar out (needs an avatar -> pact table); Queue2 skip reasons + Moving row; siphon pre-staging; AutoApogeeMode; Mirror triangulation; sub-job/universal list design doc.
+
+**Pending.** Test32 checklist.
+
 ## Current Development Status — 2026-12-12 (America/Chicago), Queue3 automatic party view (Test31)
 
 Branch `test/menu-batch`. STACK: ... -> @1a95724 (Test28) -> @713451b (Test29) -> @ac0c8d0 (Queue1 fix, Test30) -> Queue3 + this docs commit. installed_base: ac0c8d0 (Test30, installed and Live per A 2026-12-12 22:36: "loaded up well and I can see the queue"). Package Test31 = files changed since ac0c8d0.

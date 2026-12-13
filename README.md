@@ -812,3 +812,17 @@ Test30: fixed an error (`collection_view_data_source.lua:273`) the new Queue win
 
 Every character now sends its queue to the others. The character the others **assist** (your leader) shows their queues in its Queue window, under each character's name: what each one is doing **Now** and why it's **Holding**. It turns on by itself when someone assists that character and off when nobody does. A character that goes quiet for a few seconds shows "(no update)" and drops off after 30 seconds. Characters keep sending even with their own Queue window off, so you can run `//trust queue off` on the others. `//trust queue` now also says who assists you and who it hears from.
 
+### December 13, 2026 - Queue colours, Move Priority Higher/Highest, Skillchains rows, quieter Trust (Test32)
+
+**Queue window:** no more "Now:" and "Next:" labels. The running action is white, queued actions are soft yellow (the menu's selected colour), **Holding** is soft red and sits where the running action would be, and **Last** stays until the next action ends. Moving your character with the stick no longer shows as "Holding: you are moving": Trust only stops its own movement after a stick takeover, and `//trust queue` says so.
+
+**Move Priority** has two new settings. **Higher** ranks combat positioning with main-job cures, songs and weapon skills. **Highest** ranks it above everything and stops whatever Trust is doing (a cast included) to move; your own actions are never cancelled.
+
+**Skillchains:** each closer shows its icon, the ability, then who uses it. Closers that are off, or that nobody in the party has right now, are greyed out. The info line says On/Off and whether it's ready.
+
+**Quieter Trust:** no "newer version" check after load, and Trust no longer opens web pages. Help has Commands (listed in chat) and Debug; the Donate and Discord buttons are gone.
+
+**Recovery:** Fan Out settle time is fixed at 0.3 seconds and left the menu.
+
+**Conditions:** Escape/Circle while editing a condition goes straight back to the Conditions list (saving a change first when "Save options on exit" is on).
+
