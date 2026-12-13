@@ -1,6 +1,8 @@
 local ButtonItem = require('cylibs/ui/collection_view/items/button_item')
 local ConfigEditor = require('ui/settings/editors/config/ConfigEditor')
 local DisposeBag = require('cylibs/events/dispose_bag')
+local EditorValues = require('cylibs/ui/menu/editor_values')
+local MenuPreferences = require('cylibs/ui/menu/menu_preferences')
 local FFXIFastPickerView = require('ui/themes/ffxi/FFXIFastPickerView')
 local IndexPath = require('cylibs/ui/collection_view/index_path')
 local FFXIClassicStyle = require('ui/themes/FFXI/FFXIClassicStyle')
@@ -15,6 +17,8 @@ GambitConditionSettingsMenuItem.__index = GambitConditionSettingsMenuItem
 
 -- Enter / controller Confirm (DIK 28) on a listed condition opens its edit screen (List4).
 GambitConditionSettingsMenuItem.ConfirmKey = 28
+-- Escape / controller Circle (DIK 1) in a condition's options returns to the list (List5).
+GambitConditionSettingsMenuItem.EscapeKey = 1
 
 function GambitConditionSettingsMenuItem.new(trustSettings, parentMenuItem, enabled, conditionTypeFilter)
     conditionTypeFilter = conditionTypeFilter or function(_)
@@ -225,6 +229,24 @@ function GambitConditionSettingsMenuItem:getEditConditionMenuItem()
         local conditionConfigEditor = ConfigEditor.new(self.trustSettings, selectedCondition, selectedCondition:get_config_items(), infoView, nil, showMenu)
         conditionConfigEditor:setSaveOnExit(false)
         conditionConfigEditor.focusOnOpen = true
+        -- Fork (List5, A 2026-12-13): Escape/Circle in the condition's options goes straight
+        -- back to the Conditions list (one press, not via the Confirm button). With "Save
+        -- options on exit" on, a changed condition is saved first; if it doesn't validate,
+        -- you stay to fix it. With it off, changes are left unsaved, as before.
+        local baseKeyboardEvent = conditionConfigEditor.onKeyboardEvent
+        conditionConfigEditor.onKeyboardEvent = function(editor, key, pressed, flags, blocked, keyName)
+            if pressed and not blocked and key == GambitConditionSettingsMenuItem.EscapeKey and showMenu then
+                if MenuPreferences.get('save_on_exit')
+                        and not EditorValues.equal(editor:readDraft(), editor.exitBaseline)
+                        and not editor:onConfirmClick() then
+                    return true
+                end
+                editor:resignFocus()
+                showMenu(self)
+                return true
+            end
+            return baseKeyboardEvent(editor, key, pressed, flags, blocked, keyName)
+        end
         return conditionConfigEditor
     end, "Conditions", "Edit the selected condition.", false, function()
         -- Fork (List4): say why a condition can't be edited.

@@ -105,3 +105,39 @@ assert(cursor == nil and not view.focusOnOpen)
 assert(view:onKeyboardEvent(28, true, 0, false) == 'base')
 
 print('PASS condition_list_confirm_test 14')
+
+-- List5 (A 2026-12-13): Escape in a condition's options goes back to the list in one press;
+-- with save-on-exit on, a changed condition is saved first (not when unchanged or off).
+do
+    local prefs = { save_on_exit = true }
+    package.loaded['cylibs/ui/menu/menu_preferences'] = { get = function(k) return prefs[k] end }
+    package.loaded['cylibs/ui/menu/editor_values'] = { equal = function(a, b) return a == b end }
+    local confirmed, resigned, editor = 0, 0, nil
+    package.loaded['ui/settings/editors/config/ConfigEditor'] = { new = function()
+        editor = { setSaveOnExit = function() end, exitBaseline = 'same', draft = 'same', valid = true,
+            readDraft = function(e) return e.draft end,
+            onConfirmClick = function(e) confirmed = confirmed + 1; return e.valid end,
+            resignFocus = function() resigned = resigned + 1 end,
+            onKeyboardEvent = function() return 'base' end }
+        return editor
+    end }
+    local M2 = dofile('ui/settings/menus/gambits/GambitConditionSettingsMenuItem.lua')
+    M2.getEditableConditionClasses = function() return { keyset = function() return {} end } end
+    local item2 = M2.new({}, nil, function() return true end)
+    local conds = L{ condition(true, 1) }
+    item2:setConditions(function() return conds end)
+    item2.contentViewConstructor(nil, nil, function() end)
+    cursor = { section = 1, row = 1 }
+    local back
+    local function show(m) back = m end
+    item2.editConditionMenuItem.contentViewConstructor(nil, nil, show)
+    assert(editor:onKeyboardEvent(M2.EscapeKey, true, 0, false) == true and back == item2 and confirmed == 0 and resigned == 1, 'unchanged: straight back')
+    editor.draft = 'changed'; back = nil
+    assert(editor:onKeyboardEvent(1, true, 0, false) == true and confirmed == 1 and back == item2, 'changed: saved, then back')
+    editor.valid = false; back = nil
+    assert(editor:onKeyboardEvent(1, true, 0, false) == true and back == nil, 'invalid: stays to fix it')
+    prefs.save_on_exit = false; editor.valid = true
+    assert(editor:onKeyboardEvent(1, true, 0, false) == true and confirmed == 2 and back == item2, 'save-on-exit off: back without saving')
+    assert(editor:onKeyboardEvent(28, true, 0, false) == 'base', 'other keys unchanged')
+    print('PASS condition_list_confirm_test List5 5')
+end
