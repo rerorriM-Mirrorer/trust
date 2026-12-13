@@ -22,13 +22,15 @@ local function slot_action()
     return a
 end
 
--- 1) Blocked 0.8 yalm short of a slot (inside a wall): settles after ~1s.
+-- 1) Blocked 0.8 yalm short of a slot (inside a wall): settles after ~0.3s
+-- (Settle1, A 2026-12-13: fixed at 0.3 s; the saved settle_time=1 above is ignored).
+assert(R.SETTLE_TIME==.3 and R.settings().settle_time==.3,'settle time fixed at 0.3')
 local a=slot_action();local pos={0,0,0};local goal={.8,0,0}
 local held
-for i=1,9 do now=now+.1;held=R.step(a,pos,goal,.3) end
+for i=1,2 do now=now+.1;held=R.step(a,pos,goal,.3) end
 assert(not a.completed and held==false,'keeps steering directly before settle_time')
-for i=1,3 do now=now+.1;held=R.step(a,pos,goal,.3) end
-assert(a.completed and a.ok and held==true and stops>0,'settles and stops running after 1s without progress')
+for i=1,4 do now=now+.1;held=R.step(a,pos,goal,.3) end
+assert(a.completed and a.ok and held==true and stops>0,'settles and stops running after 0.3s without progress')
 assert(R.is_settled('following:Cioara',{.8,0,0}),'settled spot remembered')
 assert(R.step(a,pos,goal,.3)==true,'a completed action never steers again')
 
@@ -39,7 +41,8 @@ assert(R.formation_settled==nil)
 
 -- 3) Steady progress toward the slot never settles.
 local b=slot_action();now=now+1
-for i=1,30 do now=now+.1;R.step(b,{i*.02,0,0},{1.8,0,0},.3) end
+-- 0.5 yalm/s: at 0.3 s settle, progress means 0.1 yalm closer per 0.3 s (walking is ~5 yalm/s).
+for i=1,30 do now=now+.1;R.step(b,{i*.05,0,0},{1.8,0,0},.3) end
 assert(not b.completed,'progress keeps it moving')
 
 -- 4) Leader walking: the slot moves every step, so pacing behind it never settles.

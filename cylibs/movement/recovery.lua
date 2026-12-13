@@ -20,6 +20,10 @@ local INTERVAL=1
 -- max(radius, detour_distance=2) before detours were hardcoded; kept at 2 so Fan Out
 -- settling behaves as live-tested.
 local NEAR_GOAL=2
+-- Fork (Settle1, A 2026-12-13): Fan Out stops short of a slot it can't reach after this
+-- long without progress (s). Fixed: saved settle_time values are ignored.
+local SETTLE_TIME=.3
+M.SETTLE_TIME=SETTLE_TIME
 local function settings()
     local saved=addon_settings and addon_settings:getSettings().movement
     saved=saved and saved.recovery or {}
@@ -36,6 +40,7 @@ local function settings()
         result[k]=math.max(range[1],math.min(range[2],n))
     end
     result.arc=result.arc~=false
+    result.settle_time=SETTLE_TIME
     result.interval=INTERVAL;result.detour_distance=result.detour_first
     return result
 end
