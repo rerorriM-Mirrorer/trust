@@ -856,5 +856,5 @@ Every character now sends its queue to the others. The character the others **as
 
 ### December 13, 2026 - Tank cures first, pets optional (Test37)
 
-**Auto Tank Mode:** after Flash and Provoke, the tank's next move is a **cure on the member being hit** when they're hurt (it draws more hate than a Banish): Cure III below 50% HP, Cure II below 70%, Cure below 85%. Then Banish II, Banish, Holy, and Banishga last. Pets can't take cures, so they're never cured. Enemies attacking **pets** are only pulled off with the new **Auto Tank Pets** mode set to On (Off by default).
+**Auto Tank Mode:** after Flash and Provoke, the tank's next move is a **cure on the member being hit** when they're hurt (it draws more hate than a Banish): Cure IV below 50% HP, Cure III below 65%, Cure II below 75%, Cure below 85% (Test38). Then Banish II, Banish, Holy, and Banishga last. Pets can't take cures, so they're never cured. Enemies attacking **pets** are only pulled off with the new **Auto Tank Pets** mode set to On (Off by default).
 

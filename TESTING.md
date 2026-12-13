@@ -1,3 +1,15 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Tank3b (Test38)
+
+Branch `test/menu-batch`. STACK: ... -> @69c3d9b (Test36, installed, Live) -> @2f44702 (Test37, delivered; likely never installed) -> Tank3b + this docs commit. installed_base: 69c3d9b. Package Test38 = files changed since 69c3d9b (cumulative over Test37).
+
+**A (2026-12-13 08:45).** Keep Cure IV: all cures available, tiers moved up.
+
+**What changed (Verified by host tests).** tank_util.CureTiers {50 Cure IV, 65 Cure III, 75 Cure II, 85 Cure}; CureOrder fallback Cure IV, III, II, Cure; Tanker knows Cure IV again. `_addon.build` 'Test38 (Tank3b)'. Everything else as Test37 (block below).
+
+**Checks.** syntax PASS; tank_util_test 33 pass; suite 89 pass / 11 fail, same 11.
+
+**Pending.** Test38 checklist (= Test37 list with the new tiers). Next: Mirror1 (triangulation), then Heal1 (healer coordination, design agreed in chat 2026-12-13).
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Tank3 (Test37)
 
 Branch `test/menu-batch`. STACK: ... -> @2032e43 (Test34) -> @f99a256 (Test35) -> @69c3d9b (Test36) -> Tank3 + this docs commit. installed_base: 69c3d9b (Test36, installed and Live per A 2026-12-13 08:31: "working so awesomely"). Package Test37 = files changed since 69c3d9b.
