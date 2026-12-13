@@ -37,6 +37,11 @@ for _, value in ipairs({ '10%', '20%', '30%', '40%', '50%', '60%', '70%' }) do
 	state.AutoSiphonMode:set_description(value, "Elemental Siphon with the best spirit when MP is below "..value.." (needs Auto Restore Mana Mode).")
 end
 state.AutoSiphonMode:set_description('Off', "Never siphon on my own. //trust siphon still works.")
+-- Fork (Quiet2, A 2026-12-13): Siphon chat lines (day/weather pick, MP restored, retries).
+-- Off hides them; problems are still shown.
+state.SiphonMessagesMode = M{['description'] = 'Siphon Messages', 'On', 'Off'}
+state.SiphonMessagesMode:set_description('On', "Show Elemental Siphon progress in chat.")
+state.SiphonMessagesMode:set_description('Off', "Hide Elemental Siphon progress in chat; problems are still shown.")
 
 local siphon_logic = require('cylibs/trust/smn/siphon_logic')
 local ElementalSiphonAction = require('cylibs/actions/elemental_siphon')

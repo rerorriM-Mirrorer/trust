@@ -206,7 +206,13 @@ local KEYS = {
     { view = 'hold3', key = 'hold_for_three' },
     { view = 'allow_aoe', key = 'allow_aoe' },
     { view = 'hold_queue', key = 'hold_queue' },
+    -- Fork (Quiet2, A 2026-12-13): plan and "Skillchain stopped" chat lines.
+    { view = 'announce', key = 'announce' },
 }
+
+-- Announce picker: menu wording <-> chain_settings value.
+local ANNOUNCE = { Chat = 'local', Party = 'party', Off = 'off' }
+local ANNOUNCE_NAME = { ['local'] = 'Chat', party = 'Party', off = 'Off' }
 
 local function view_of(settings)
     return {
@@ -215,6 +221,7 @@ local function view_of(settings)
         hold3 = settings.hold_for_three == true,
         allow_aoe = settings.allow_aoe == true,
         hold_queue = settings.hold_queue ~= false,
+        announce = ANNOUNCE_NAME[settings.announce or 'local'] or 'Chat',
     }
 end
 
@@ -229,7 +236,9 @@ function PartyChainMenuItem:getSettingsMenuItem()
                 for _, k in ipairs(KEYS) do
                     local value = view[k.view]
                     if k.view == 'fallback' then value = (value == 'Hold for closers') end
+                    if k.view == 'announce' then value = ANNOUNCE[value] or 'local' end
                     local current = c.settings[k.key]
+                    if k.key == 'announce' then current = current or 'local' end
                     if k.key == 'closers_only' or k.key == 'hold_queue' then current = current ~= false end
                     if value ~= current then c.sc:set_everywhere(k.key, tostring(value)) end
                 end
@@ -243,6 +252,8 @@ function PartyChainMenuItem:getSettingsMenuItem()
             BooleanConfigItem.new('hold3', 'Hold TP for 3-step chains'),
             BooleanConfigItem.new('allow_aoe', 'Allow AoE weapon skills'),
             BooleanConfigItem.new('hold_queue', 'Pause other actions before my step'),
+            PickerConfigItem.new('announce', view.announce, L{ 'Chat', 'Party', 'Off' }, nil,
+                'Skillchain messages'),
         }, infoView)
     end, 'Skillchains', "Party Skillchains: on for every client. Hold for closers: wait for a listed closer and make other chains only when none is available; Any chain: make the best other chain meanwhile. Turn off Trust's own skillchains and Boom's (//boom sc off); Boom keeps bursting.")
 end

@@ -79,6 +79,8 @@ local function default_env()
         end,
         send = function(command) windower.chat.input(command) end,
         say = function(text, is_error)
+            -- Fork (Quiet2): Siphon Messages Off hides progress lines, never problems.
+            if not is_error and state and state.SiphonMessagesMode and state.SiphonMessagesMode.value == 'Off' then return end
             if is_error and addon_system_error then addon_system_error(text)
             elseif addon_system_message then addon_system_message(text)
             else windower.add_to_chat(122, text) end

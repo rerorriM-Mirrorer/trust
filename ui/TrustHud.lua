@@ -361,7 +361,8 @@ function TrustHud:getSettingsMenuItem(trust, trustSettings, trustSettingsMode, w
         childMenuItems['Summoning'] = ModesMenuItem.new(self.trustModeSettings,
             "Summoner: avatar, Blood Pact: Wards and Elemental Siphon.",
             L{ 'AutoAssaultMode', 'AutoBuffMode', 'AutoAvatarMode', 'AutoAvatarMinMPMode',
-               'AutoAvatarReplaceMode', 'AutoAvatarWardWaitMode', 'AutoSiphonMode', 'AutoRestoreManaMode' })
+               'AutoAvatarReplaceMode', 'AutoAvatarWardWaitMode', 'AutoSiphonMode', 'AutoRestoreManaMode',
+               'SiphonMessagesMode' })
     end
 
     if jobNameShort == 'COR' then
