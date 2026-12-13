@@ -834,3 +834,11 @@ Every character now sends its queue to the others. The character the others **as
 
 **Targets:** on the party's leader (the character the others assist), switching targets no longer gets pulled back to Trust's old target.
 
+### December 13, 2026 - One Last row, pacts need MP, Assault only with an avatar (Test34)
+
+**Queue window:** at most one **Last** row, and it clears when you engage or disengage. **Holding** is soft yellow again.
+
+**Skillchains:** a Blood Pact closer only counts as ready when the summoner has the MP for it, so the party no longer opens a chain the pact can't close.
+
+**Summoner:** Assault is only used with an avatar out, never with an elemental spirit called for Elemental Siphon.
+

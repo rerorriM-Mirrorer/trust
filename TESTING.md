@@ -1,3 +1,21 @@
+## Current Development Status — 2026-12-13 (America/Chicago), Queue6 + Chain4 + Spirit1 (Test34)
+
+Branch `test/menu-batch`. STACK: ... -> @ba3fa8f (Test32) -> @9d5e107 (Test33) -> Queue6 -> Chain4 -> Spirit1 + this docs commit. installed_base: 9d5e107 (Test33, installed and Live per A 2026-12-13 05:55: targeting "so much better", Skillchain hold reads better, `//trust movement check 5` + enemy-action checks "working great"). Package Test34 = files changed since 9d5e107.
+
+**Live (A, Test33).** Full queue nice but five Last rows not helpful; Holding back to soft yellow; queue makes it easier to see why actions work or fail; Cioara's Assault fired on the elemental spirit during Elemental Siphon; Skillchains sometimes opens with a weapon skill when Cioara lacks MP for the Predator Claws close. Debug lines: on Cioara's log, not yet sent (the uploaded Myrr log has none; it shows several "Step 1 (...) timed out" chain stops).
+
+**What changed (Verified by host tests/reading).**
+- Queue6: QueueViewModel.LastRows 1 (at most one Last row); snapshot clears last_outcome/last_outcomes when the player's status changes (engage/disengage), tracked in queue.queue_view_status. HoldText Color.yellow.
+- Chain4: coordinator:bp_mp_short(id, player): a pact whose res.job_abilities mp_cost (+ BP_MP_MARGIN 0) exceeds current MP is offered as not ready; so the planner doesn't pick it as a closer or open for it. Inferred: gear/merit cost reductions make the real cost lower, so this can be conservative.
+- Spirit1: Summoner:get_conditions_for_ability adds HasPetCondition(Summoner.AvatarNames) for Assault (Default gambits get job conditions as Self conditions via DefaultGambiter). Spirits never match.
+- `_addon.build` 'Test34 (Queue6+Chain4+Spirit1)'.
+
+**Tunables.** QueueViewModel.LastRows 1. coordinator.BP_MP_MARGIN 0 MP.
+
+**Checks.** check_syntax PASS on 4 changed .lua files. New: chain4_spirit1_test 13. Updated: queue_view_model_test, queue_widget_test. Full host suite 87 pass / 11 fail, same 11 files. Chain tests PASS under python lupa lua51 (new runner; planner_test + coordinator_test, before and after).
+
+**Pending.** Test34 checklist; Cioara's debug lines for Assault and a summon.
+
 ## Current Development Status — 2026-12-13 (America/Chicago), Queue5 + Move5 + Target1 (Test33)
 
 Branch `test/menu-batch`. STACK: ... -> @415b960 (Test31) -> @ba3fa8f (Test32) -> d912e71 Queue5 -> 60e2666 Move5 -> d453260 Target1 + this docs commit. installed_base: ba3fa8f (Test32, installed per A 2026-12-13 03:14: Skillchains list "looks good", condition Escape "works well"; Move Priority Higher on two characters and Highest on a third "feels good so far"). Package Test33 = files changed since ba3fa8f.
