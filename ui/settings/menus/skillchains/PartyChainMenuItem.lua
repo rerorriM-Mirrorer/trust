@@ -7,8 +7,10 @@
 --   Toggle    -> on/off without removing (off entries stay on the list)
 --   Remove / Move Up / Move Down
 --   Settings  -> Party Skillchains on/off, Fallback, Hold for 3-step, AoE weapon skills, Window hold
--- Rows show whether a closer is ready, available (someone has it now) or unavailable.
+-- Rows (Chain3, A 2026-12-13): ability icon, name, then who uses it. Off and unavailable
+-- closers are greyed like toggled-off buffs; the info line says On/Off and ready/available.
 local BooleanConfigItem = require('ui/settings/editors/config/BooleanConfigItem')
+local AssetManager = require('ui/themes/ffxi/FFXIAssetManager')
 local ButtonItem = require('cylibs/ui/collection_view/items/button_item')
 local ConfigEditor = require('ui/settings/editors/config/ConfigEditor')
 local DisposeBag = require('cylibs/events/dispose_bag')
@@ -62,6 +64,10 @@ function PartyChainMenuItem.new()
         local closers = L(c and c:closers() or {})
         local configItem = MultiPickerConfigItem.new('Closers', L{}, closers, function(entry)
             return PartyChainMenuItem.rowText(entry, c)
+        end, nil, nil, function(entry)
+            return AssetManager.imageItemForAbility(entry.ability)
+        end, function(entry)
+            return PartyChainMenuItem.rowDescription(entry, c)
         end)
         self.closersEditor = FFXIPickerView.new(L{ configItem }, false, FFXIClassicStyle.WindowSize.Editor.ConfigEditor)
         self.closersEditor:setAllowsCursorSelection(true)
@@ -76,11 +82,19 @@ function PartyChainMenuItem.new()
     return self
 end
 
--- "[On] Cioara: Predator Claws (ready)"
+-- "Predator Claws (Cioara)", and whether it is drawn normally (on and someone has it)
+-- or greyed (off, or nobody in the party has it right now).
 function PartyChainMenuItem.rowText(entry, c)
     local state = c and c.sc:closer_state(entry) or 'unavailable'
-    return string.format('[%s] %s%s (%s)', entry.enabled and 'On' or 'Off',
-        entry.member and (entry.member .. ': ') or 'Anyone: ', entry.ability, state)
+    return string.format('%s (%s)', entry.ability, entry.member or 'anyone'),
+        entry.enabled == true and state ~= 'unavailable'
+end
+
+-- Info line for the closer under the cursor.
+function PartyChainMenuItem.rowDescription(entry, c)
+    local state = c and c.sc:closer_state(entry) or 'unavailable'
+    local states = { ready = 'ready now', available = 'available', unavailable = 'nobody has it right now' }
+    return string.format('%s: %s, %s.', entry.ability, entry.enabled and 'On' or 'Off', states[state] or state)
 end
 
 function PartyChainMenuItem:destroy()
@@ -116,7 +130,9 @@ function PartyChainMenuItem:getAddMenuItem()
             if not existing[a.member .. ':' .. a.name] then choices:append(a) end
         end
         local configItem = MultiPickerConfigItem.new('Closers', L{}, choices, function(a)
-            return string.format('%s: %s%s', a.member, a.name, a.kind == 'bp' and ' (pact)' or '')
+            return string.format('%s (%s)', a.name, a.member)
+        end, nil, nil, function(a)
+            return AssetManager.imageItemForAbility(a.name)
         end)
         local picker = FFXIPickerView.withConfig(configItem, true, FFXIClassicStyle.WindowSize.Editor.ConfigEditor)
         self.dispose_bag:add(picker:on_pick_items():addAction(function(_, picked)
